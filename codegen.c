@@ -8,6 +8,8 @@
 #define MAX_UNITS_PER_KIND 50
 #define MAX_TREASURE_PER_KIND 20
 #define MAX_KINDS 16
+#define MAX_ANIMALS_PER_KIND 10
+#define MAX_BUILDINGS_PER_KIND 5
 
 typedef struct {
   const char *word;
@@ -36,6 +38,52 @@ static const Word maps[] = {
     {"torneo", "Tournament Islands"},
     {NULL, NULL},
 };
+
+static const Word climates[] = {
+    {"pasto", "kGrassMap"}, {"nieve", "kWinterMap"}, {"desierto", "kDesertMap"}, {NULL, NULL},
+};
+
+typedef struct {
+  const char *word;
+  const char *game;
+  int wild;
+} Animal;
+
+static const Animal animals[] = {
+    {"venado", "Res-Deer", 0},    {"cabra", "Res-Goat", 0},        {"caballo", "Res-Horse", 0},
+    {"jirafa", "Res-Giraffe", 0}, {"avestruz", "Res-Ostrich", 0},  {"elefante", "Res-Elephant", 0},
+    {"morsa", "Res-Walrus", 0},   {"hipopotamo", "Res-Hippopotamus", 0},
+    {"lobo", "Res-Wolf", 1},      {"tigre", "Res-Tiger", 1},
+    {NULL, NULL, 0},
+};
+
+static const Word buildings[] = {
+    {"casa", "bHouse"},
+    {"granero", "bGranary"},
+    {"granja", "bFarm"},
+    {"cuartel", "bBarracks"},
+    {"arqueria", "bArcheryRange"},
+    {"establo", "bStable"},
+    {"asedio", "bSiegeFactory"},
+    {"templo", "bTemple"},
+    {"hospital", "bHospital"},
+    {"universidad", "bUniversity"},
+    {"torre", "bGuardTower-Middle"},
+    {"fortaleza", "bFortress"},
+    {"aldea", "bSettlement"},
+    {"fabrica_tanques", "bTankFactory"},
+    {"antiaerea", "bAA13MissileTower"},
+    {"fabrica_cyber", "bCyberFactory"},
+    {NULL, NULL},
+};
+
+/* Lugares para los edificios, en casillas desde el capitolio. Las unidades
+   van del lado de x negativa, asi que los edificios van del otro lado. */
+static const double building_spots[][2] = {
+    {6, -4}, {6, 1},   {6, 6},   {1, 6},   {-4, 6},  {11, -4}, {11, 1}, {11, 6},
+    {6, 11}, {1, 11},  {-4, 11}, {11, 11}, {-9, 6},  {-9, 11}, {16, -4}, {16, 1},
+};
+#define BUILDING_SPOTS ((int)(sizeof building_spots / sizeof building_spots[0]))
 
 static const Word sizes[] = {
     {"diminuto", "Diminuto (Tiny)"}, {"pequeno", "Pequeno (Small)"},
@@ -67,6 +115,21 @@ const char *game_unit_name(const char *word) { return find(units, word); }
 const char *game_resource_name(const char *word) { return find(resources, word); }
 const char *game_map_name(const char *word) { return find(maps, word); }
 const char *game_size_name(const char *word) { return find(sizes, word); }
+const char *game_climate_name(const char *word) { return find(climates, word); }
+
+static const Animal *find_animal(const char *word) {
+  for (const Animal *a = animals; a->word != NULL; a++) {
+    if (strcmp(a->word, word) == 0) return a;
+  }
+  return NULL;
+}
+
+const char *game_animal_name(const char *word) {
+  const Animal *a = find_animal(word);
+  return a ? a->game : NULL;
+}
+
+const char *game_building_name(const char *word) { return find(buildings, word); }
 
 static const char *join(const Word *list, char *buffer, size_t size) {
   size_t used = 0;
@@ -78,7 +141,17 @@ static const char *join(const Word *list, char *buffer, size_t size) {
 }
 
 const char *valid_words(const char *setting) {
-  static char buffer[256];
+  static char buffer[512];
+  if (strcmp(setting, "fieras") == 0) {
+    size_t used = 0;
+    buffer[0] = '\0';
+    for (const Animal *a = animals; a->word != NULL; a++) {
+      used += snprintf(buffer + used, sizeof buffer - used, "%s%s", used ? ", " : "", a->word);
+    }
+    return buffer;
+  }
+  if (strcmp(setting, "construir") == 0) return join(buildings, buffer, sizeof buffer);
+  if (strcmp(setting, "clima") == 0) return join(climates, buffer, sizeof buffer);
   if (strcmp(setting, "poblar") == 0) return join(units, buffer, sizeof buffer);
   if (strcmp(setting, "tesoro") == 0) return join(resources, buffer, sizeof buffer);
   if (strcmp(setting, "terreno") == 0) return join(maps, buffer, sizeof buffer);
@@ -103,6 +176,10 @@ typedef struct {
   int unitCount;
   Kind treasures[MAX_KINDS];
   int treasureCount;
+  Kind animals[MAX_KINDS];
+  int animalCount;
+  Kind buildings[MAX_KINDS];
+  int buildingCount;
   int used;
   int line;
 } Group;
@@ -111,6 +188,7 @@ typedef struct {
   const char *name;
   const char *size;
   const char *terrain;
+  const char *climate;
   long water;
   int hasWater;
   Group common;
@@ -167,6 +245,13 @@ static int add_item(Plan *plan, Group *group, const ASTNode *item, const SymbolT
   case TREASURE_STMT:
     group->used = 1;
     return add_kind(plan, group->treasures, &group->treasureCount, item, symbol->value.intValue);
+  case CLIMATE_STMT: plan->climate = symbol->value.strValue; break;
+  case ANIMAL_STMT:
+    group->used = 1;
+    return add_kind(plan, group->animals, &group->animalCount, item, symbol->value.intValue);
+  case BUILD_STMT:
+    group->used = 1;
+    return add_kind(plan, group->buildings, &group->buildingCount, item, symbol->value.intValue);
   case EPOCH_BLOCK: {
     Group *epoch = &plan->epoch[symbol->value.intValue];
     if (epoch->used) plan->merged++;
@@ -186,7 +271,29 @@ static int add_items(Plan *plan, Group *group, const ASTNode *item, const Symbol
   return 1;
 }
 
+static int count_buildings(const Group *group) {
+  int total = 0;
+  for (int i = 0; i < group->buildingCount; i++) total += group->buildings[i].amount;
+  return total;
+}
+
 static int check_limits(const Group *group) {
+  for (int i = 0; i < group->animalCount; i++) {
+    if (group->animals[i].amount > MAX_ANIMALS_PER_KIND) {
+      fprintf(stderr, "DERROTA en la linea %d: no caben mas de %d animales de tipo %s por jugador (pediste %ld)\n",
+              group->animals[i].line, MAX_ANIMALS_PER_KIND, group->animals[i].word,
+              group->animals[i].amount);
+      return 0;
+    }
+  }
+  for (int i = 0; i < group->buildingCount; i++) {
+    if (group->buildings[i].amount > MAX_BUILDINGS_PER_KIND) {
+      fprintf(stderr, "DERROTA en la linea %d: no caben mas de %d edificios de tipo %s por jugador (pediste %ld)\n",
+              group->buildings[i].line, MAX_BUILDINGS_PER_KIND, group->buildings[i].word,
+              group->buildings[i].amount);
+      return 0;
+    }
+  }
   for (int i = 0; i < group->unitCount; i++) {
     if (group->units[i].amount > MAX_UNITS_PER_KIND) {
       fprintf(stderr, "DERROTA en la linea %d: no caben mas de %d %s por jugador (pediste %ld)\n",
@@ -216,8 +323,21 @@ static int build_plan(const ASTNode *program, const SymbolTable *table, Plan *pl
     if (!add_items(plan, &plan->common, node->data.block.body, table)) return 0;
   }
   if (!check_limits(&plan->common)) return 0;
+  int normal = count_buildings(&plan->common);
   for (int e = 1; e <= 14; e++) {
     if (!check_limits(&plan->epoch[e])) return 0;
+    int epochNormal = count_buildings(&plan->epoch[e]);
+    if (normal + epochNormal > BUILDING_SPOTS) {
+      fprintf(stderr, "DERROTA en la linea %d: en la epoca %d no caben mas de %d edificios alrededor del "
+                      "capitolio (pediste %d)\n", plan->epoch[e].line, e, BUILDING_SPOTS,
+              normal + epochNormal);
+      return 0;
+    }
+  }
+  if (normal > BUILDING_SPOTS) {
+    fprintf(stderr, "DERROTA: no caben mas de %d edificios alrededor del capitolio (pediste %d)\n",
+            BUILDING_SPOTS, normal);
+    return 0;
   }
   return 1;
 }
@@ -244,12 +364,18 @@ static int valid_file_name(const char *name) {
   return 1;
 }
 
-static double write_group(FILE *map, const Group *group, double x) {
+typedef struct {
+  double x;
+  int building;
+} Cursor;
+
+static Cursor write_group(FILE *map, const Group *group, Cursor at) {
+  double x = at.x;
   for (int i = 0; i < group->unitCount; i++) {
     const char *game = game_unit_name(group->units[i].word);
     double step = strstr(game, "Citizen") ? 0.5 : 1.0;
     for (long k = 0; k < group->units[i].amount; k++) {
-      if (k > 0 && k % 5 == 0) x -= step;
+      if (k > 0 && k % 5 == 0) x -= 1.0;
       fprintf(map, "PlaceUnit\t\t\t\t(%s,\t\t%.1f,\t%.1f,\t\t180)\r\n", game, x,
               -3 + (k % 5) * step);
     }
@@ -261,7 +387,22 @@ static double write_group(FILE *map, const Group *group, double x) {
       fprintf(map, "PlaceResourceInRing (%s, 6, 8)\r\n", game);
     }
   }
-  return x;
+  for (int i = 0; i < group->buildingCount; i++) {
+    const char *game = game_building_name(group->buildings[i].word);
+    for (long k = 0; k < group->buildings[i].amount; k++) {
+      const double *spot = building_spots[at.building++];
+      fprintf(map, "PlaceUnit\t\t\t\t(%s,\t\t%.1f,\t%.1f,\t\t180)\r\n", game, spot[0],
+              spot[1]);
+    }
+  }
+  for (int i = 0; i < group->animalCount; i++) {
+    const Animal *a = find_animal(group->animals[i].word);
+    for (long k = 0; k < group->animals[i].amount; k++) {
+      fprintf(map, "PlaceWorldUnitInRing (%s, %s)\r\n", a->game, a->wild ? "14, 18" : "9, 12");
+    }
+  }
+  at.x = x;
+  return at;
 }
 
 static int write_map(const Plan *plan, const char *source_path, const char *folder, char *out,
@@ -285,6 +426,10 @@ static int write_map(const Plan *plan, const char *source_path, const char *fold
   char line[1024];
   while (fgets(line, sizeof line, base) != NULL) {
     if (strncmp(line, "StringTableID", 13) == 0) continue;
+    if (plan->climate != NULL && strncmp(line, "#include \"Common\\Map Climate\"", 29) == 0) {
+      fprintf(map, "#define\t\t(MAP_CLIMATE_RMV,1)\r\n");
+      fprintf(map, "#define\t\t(%s,\t1)\r\n", game_climate_name(plan->climate));
+    }
     if (plan->hasWater && strncmp(line, "PercentLand", 11) == 0) {
       fprintf(map, "PercentLand\t\t\t\t\t\t%.2f\r\n", 1.0 - plan->water / 10.0);
       continue;
@@ -298,12 +443,13 @@ static int write_map(const Plan *plan, const char *source_path, const char *fold
           file ? file + 1 : source_path);
   fprintf(map, "// Mundo \"%s\": terreno %s, tamano %s\r\n\r\n", plan->name, plan->terrain,
           plan->size);
-  double x = write_group(map, &plan->common, -3);
+  Cursor start = {-3, 0};
+  Cursor after = write_group(map, &plan->common, start);
   int first = 1;
   for (int e = 14; e >= 1; e--) {
     if (!plan->epoch[e].used) continue;
     fprintf(map, "\r\n%s\tIs%sEpoch\r\n", first ? "#if" : "#elif", epochs[e]);
-    write_group(map, &plan->epoch[e], x);
+    write_group(map, &plan->epoch[e], after);
     first = 0;
   }
   if (!first) fprintf(map, "#endif\r\n");
@@ -312,12 +458,23 @@ static int write_map(const Plan *plan, const char *source_path, const char *fold
 }
 
 static void print_group(const Group *group) {
-  if (group->unitCount == 0 && group->treasureCount == 0) printf("    (nada extra)\n");
+  if (group->unitCount == 0 && group->treasureCount == 0 && group->animalCount == 0 &&
+      group->buildingCount == 0) {
+    printf("    (nada extra)\n");
+  }
   for (int i = 0; i < group->unitCount; i++) {
     printf("    %ld %s\n", group->units[i].amount, group->units[i].word);
   }
   for (int i = 0; i < group->treasureCount; i++) {
     printf("    %ld mina(s) de %s\n", group->treasures[i].amount, group->treasures[i].word);
+  }
+  for (int i = 0; i < group->buildingCount; i++) {
+    printf("    %ld edificio %s\n", group->buildings[i].amount, group->buildings[i].word);
+  }
+  for (int i = 0; i < group->animalCount; i++) {
+    const Animal *a = find_animal(group->animals[i].word);
+    printf("    %ld %s cerca (%s)\n", group->animals[i].amount, a->word,
+           a->wild ? "salvaje, ataca" : "para cazar");
   }
 }
 
@@ -335,6 +492,7 @@ int generate_map(const ASTNode *program, const SymbolTable *table, const char *s
   printf("VICTORIA: el mundo \"%s\" se compilo sin errores.\n", plan.name);
   printf("  Mapa base:  %s (terreno %s)", game_map_name(plan.terrain), plan.terrain);
   if (plan.hasWater) printf(", agua %ld de 10", plan.water);
+  if (plan.climate) printf(", clima %s", plan.climate);
   printf("\n  Tamano:     escoger %s en el menu de la partida\n", game_size_name(plan.size));
   printf("  Cada jugador empieza con lo normal del mapa, y ademas:\n");
   print_group(&plan.common);

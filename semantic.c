@@ -415,8 +415,11 @@ static void check_world_item(ASTNode *item, SymbolTable *table) {
   case SIZE_STMT: name = "tamano"; break;
   case TERRAIN_STMT: name = "terreno"; break;
   case WATER_STMT: name = "agua"; break;
+  case CLIMATE_STMT: name = "clima"; break;
   case POPULATE_STMT: kind = SYMBOL_POPULATE; break;
   case TREASURE_STMT: kind = SYMBOL_TREASURE; break;
+  case ANIMAL_STMT: kind = SYMBOL_ANIMAL; break;
+  case BUILD_STMT: kind = SYMBOL_BUILD; break;
   default: break;
   }
 
@@ -429,6 +432,12 @@ static void check_world_item(ASTNode *item, SymbolTable *table) {
     defeat(item->line, "'%s' no es una unidad del juego (se puede: %s)", word, valid_words("poblar"));
   } else if (item->type == TREASURE_STMT && game_resource_name(word) == NULL) {
     defeat(item->line, "'%s' no es un recurso del juego (se puede: %s)", word, valid_words("tesoro"));
+  } else if (item->type == CLIMATE_STMT && game_climate_name(word) == NULL) {
+    defeat(item->line, "'%s' no es un clima del juego (se puede: %s)", word, valid_words("clima"));
+  } else if (item->type == ANIMAL_STMT && game_animal_name(word) == NULL) {
+    defeat(item->line, "'%s' no es un animal del juego (se puede: %s)", word, valid_words("fieras"));
+  } else if (item->type == BUILD_STMT && game_building_name(word) == NULL) {
+    defeat(item->line, "'%s' no es un edificio del juego (se puede: %s)", word, valid_words("construir"));
   }
 
   ASTNode *amount = item->data.worldItem.amount;

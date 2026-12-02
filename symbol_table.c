@@ -115,6 +115,8 @@ static const char *kind_name(SymbolKind kind) {
   case SYMBOL_SETTING: return "ajuste";
   case SYMBOL_POPULATE: return "poblar";
   case SYMBOL_TREASURE: return "tesoro";
+  case SYMBOL_ANIMAL: return "fieras";
+  case SYMBOL_BUILD: return "construir";
   }
   return "?";
 }

@@ -11,7 +11,9 @@ typedef enum {
   SYMBOL_EMPIRE,
   SYMBOL_SETTING,
   SYMBOL_POPULATE,
-  SYMBOL_TREASURE
+  SYMBOL_TREASURE,
+  SYMBOL_ANIMAL,
+  SYMBOL_BUILD
 } SymbolKind;
 
 struct RuntimeArray;

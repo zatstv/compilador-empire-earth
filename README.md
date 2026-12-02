@@ -76,11 +76,15 @@ imperio todos {
 | `agua` | de 0 (nada) a 10 (casi todo agua) |
 | `poblar` | ciudadano, ciudadana, garrotero, mosquetero, elefante, panzer, tanque, zeus (máximo 50 de cada uno) |
 | `tesoro` | oro, hierro, piedra, bayas (máximo 20 minas de cada uno) |
+| `clima` | pasto, nieve, desierto (si no se pone, el juego lo sortea) |
+| `construir` | casa, granero, granja, cuartel, arqueria, establo, asedio, templo, hospital, universidad, torre, fortaleza, aldea, fabrica_tanques, antiaerea, fabrica_cyber (máximo 5 de cada uno y 16 en total) |
+| `fieras` | venado, cabra, caballo, jirafa, avestruz, elefante, morsa, hipopotamo para cazar; lobo y tigre salvajes (máximo 10 de cada uno) |
 
 - Solo hay un `mundo` y un `imperio`, porque el juego le da a todos los jugadores lo mismo del mapa.
 - El `terreno` escoge el mapa del juego que se usa de base. El `tamano` se escoge en el menú de la partida, así que el compilador solo lo recuerda en el reporte.
 - Las cantidades pueden ser números, unidades, cuentas o llamadas a estrategias.
-- Si se repite un `poblar` o un `tesoro` del mismo tipo, se juntan en uno solo.
+- Si se repite un `poblar`, `tesoro`, `construir` o `fieras` del mismo tipo, se juntan en uno solo.
+- Los edificios se ponen alrededor del capitolio, del lado contrario a las unidades. Las maravillas no se pueden poner desde el mapa porque el juego se cierra (probado), así que se construyen en la partida. Los animales para cazar salen cerca y los salvajes un poco más lejos.
 - El mapa se guarda en `Data/Random Map Scripts` del juego. Si el juego está en otra carpeta, se pone en la variable `EE_MAPAS`.
 
 Dentro del imperio, `en epoca` agrega cosas que solo salen si la partida empieza en esa época (se escoge en el menú):
@@ -210,6 +214,7 @@ Si algo está mal el compilador muestra `DERROTA en la linea N:` y qué fue lo q
 - [x] Generar el archivo `.rmv` del mapa y copiarlo a la carpeta del juego
 - [x] Cosas distintas según la época de la partida
 - [x] Optimización sencilla y reporte final
+- [x] Clima, edificios y animales en el mapa
 
 ## Cómo correrlo
 
