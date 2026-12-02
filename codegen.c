@@ -10,6 +10,9 @@
 #define MAX_KINDS 16
 #define MAX_ANIMALS_PER_KIND 10
 #define MAX_BUILDINGS_PER_KIND 5
+#define UNITS_PER_COLUMN 8
+/* Las unidades van en columnas hacia x negativa; mas alla de esto chocan con la muralla. */
+#define LAST_UNIT_COLUMN -18.0
 
 typedef struct {
   const char *word;
@@ -126,6 +129,7 @@ static const Word walls[] = {
 static const double building_spots[][2] = {
     {6, -4}, {6, 1},   {6, 6},   {1, 6},   {-4, 6},  {11, -4}, {11, 1}, {11, 6},
     {6, 11}, {1, 11},  {-4, 11}, {11, 11}, {-9, 6},  {-9, 11}, {16, -4}, {16, 1},
+    {16, 6}, {16, 11}, {6, 16},  {1, 16},  {-4, 16}, {11, 16}, {16, 16}, {-9, 16},
 };
 #define BUILDING_SPOTS ((int)(sizeof building_spots / sizeof building_spots[0]))
 
@@ -393,6 +397,36 @@ static int add_items(Plan *plan, Group *group, const ASTNode *item, const Symbol
   return 1;
 }
 
+/* Calcula hasta donde llegan las columnas de unidades de un grupo, igual que
+   write_group, sin escribir nada. Devuelve la x donde empieza el siguiente grupo. */
+static double units_reach(const Group *group, double x, double *farthest) {
+  for (int i = 0; i < group->unitCount; i++) {
+    long amount = group->units[i].amount;
+    if (amount <= 0) continue;
+    double step = strstr(game_unit_name(group->units[i].word), "Citizen") ? 0.5 : 1.0;
+    x -= (double)((amount - 1) / UNITS_PER_COLUMN);
+    if (x < *farthest) *farthest = x;
+    x -= step + 0.5;
+  }
+  return x;
+}
+
+static int check_room(const Group *group, double x, int epoch) {
+  double farthest = 0;
+  units_reach(group, x, &farthest);
+  if (farthest < LAST_UNIT_COLUMN) {
+    if (epoch > 0) {
+      fprintf(stderr, "DERROTA en la linea %d: en la epoca %d hay demasiadas unidades, no caben antes "
+                      "de la muralla (quita algunas o pon menos tipos)\n", group->line, epoch);
+    } else {
+      fprintf(stderr, "DERROTA: el imperio tiene demasiadas unidades, no caben antes de la muralla "
+                      "(quita algunas o pon menos tipos)\n");
+    }
+    return 0;
+  }
+  return 1;
+}
+
 static int count_buildings(const Group *group) {
   int total = 0;
   for (int i = 0; i < group->buildingCount; i++) total += group->buildings[i].amount;
@@ -451,8 +485,12 @@ static int build_plan(const ASTNode *program, const SymbolTable *table, Plan *pl
   }
   if (!check_limits(&plan->common)) return 0;
   int normal = count_buildings(&plan->common);
+  if (!check_room(&plan->common, -3, 0)) return 0;
+  double ignored = 0;
+  double epochStart = units_reach(&plan->common, -3, &ignored);
   for (int e = 1; e <= 14; e++) {
     if (!check_limits(&plan->epoch[e])) return 0;
+    if (!check_room(&plan->epoch[e], epochStart, e)) return 0;
     for (int i = 0; i < plan->epoch[e].unitCount; i++) {
       const Kind *unit = &plan->epoch[e].units[i];
       if (!is_hero(unit->word)) continue;
@@ -542,9 +580,9 @@ static Cursor write_group(FILE *map, const Group *group, Cursor at) {
     const char *game = game_unit_name(group->units[i].word);
     double step = strstr(game, "Citizen") ? 0.5 : 1.0;
     for (long k = 0; k < group->units[i].amount; k++) {
-      if (k > 0 && k % 5 == 0) x -= 1.0;
+      if (k > 0 && k % UNITS_PER_COLUMN == 0) x -= 1.0;
       fprintf(map, "PlaceUnit\t\t\t\t(%s,\t\t%.1f,\t%.1f,\t\t180)\r\n", game, x,
-              -3 + (k % 5) * step);
+              -3 + (k % UNITS_PER_COLUMN) * step);
     }
     if (group->units[i].amount > 0) x -= step + 0.5;
   }
