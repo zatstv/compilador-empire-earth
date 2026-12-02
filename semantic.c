@@ -5,6 +5,7 @@
 
 #include <stdarg.h>
 #include <stdio.h>
+#include <string.h>
 
 static int errors;
 static const FunctionDeclaration *current_function;
@@ -17,6 +18,51 @@ static void defeat(int line, const char *format, ...) {
   fprintf(stderr, "\n");
   va_end(args);
   errors++;
+}
+
+/* Cuantas letras hay que cambiar, quitar o poner para pasar de a a b. */
+static size_t edit_distance(const char *a, const char *b) {
+  size_t lengthB = strlen(b);
+  size_t row[64];
+  if (lengthB >= 64) return 99;
+  for (size_t j = 0; j <= lengthB; j++) row[j] = j;
+  for (size_t i = 1; a[i - 1] != '\0'; i++) {
+    size_t diagonal = row[0];
+    row[0] = i;
+    for (size_t j = 1; j <= lengthB; j++) {
+      size_t above = row[j];
+      size_t cost = a[i - 1] == b[j - 1] ? 0 : 1;
+      size_t best = diagonal + cost;
+      if (row[j] + 1 < best) best = row[j] + 1;
+      if (row[j - 1] + 1 < best) best = row[j - 1] + 1;
+      row[j] = best;
+      diagonal = above;
+    }
+  }
+  return row[lengthB];
+}
+
+/* Busca en la lista "a, b, c" la palabra mas parecida (a 2 letras o menos). */
+static const char *closest_word(const char *list, const char *word) {
+  static char best[64];
+  size_t bestDistance = 3;
+  best[0] = '\0';
+  while (*list != '\0') {
+    size_t length = strcspn(list, ",");
+    char candidate[64];
+    if (length < sizeof candidate) {
+      memcpy(candidate, list, length);
+      candidate[length] = '\0';
+      size_t distance = edit_distance(word, candidate);
+      if (distance < bestDistance && distance < strlen(candidate)) {
+        bestDistance = distance;
+        strcpy(best, candidate);
+      }
+    }
+    list += length;
+    while (*list == ',' || *list == ' ') list++;
+  }
+  return best[0] ? best : NULL;
 }
 
 static const char *article(DataType type) {
@@ -416,6 +462,9 @@ static void check_world_item(ASTNode *item, SymbolTable *table) {
   case TERRAIN_STMT: name = "terreno"; break;
   case WATER_STMT: name = "agua"; break;
   case CLIMATE_STMT: name = "clima"; break;
+  case RELIEF_STMT: name = "relieve"; break;
+  case FOREST_STMT: name = "bosques"; break;
+  case WALL_STMT: name = "muralla"; break;
   case POPULATE_STMT: kind = SYMBOL_POPULATE; break;
   case TREASURE_STMT: kind = SYMBOL_TREASURE; break;
   case ANIMAL_STMT: kind = SYMBOL_ANIMAL; break;
@@ -424,20 +473,27 @@ static void check_world_item(ASTNode *item, SymbolTable *table) {
   }
 
   const char *word = item->data.worldItem.word;
-  if (item->type == SIZE_STMT && game_size_name(word) == NULL) {
-    defeat(item->line, "'%s' no es un tamano del juego (se puede: %s)", word, valid_words("tamano"));
-  } else if (item->type == TERRAIN_STMT && game_map_name(word) == NULL) {
-    defeat(item->line, "'%s' no es un terreno del juego (se puede: %s)", word, valid_words("terreno"));
-  } else if (item->type == POPULATE_STMT && game_unit_name(word) == NULL) {
-    defeat(item->line, "'%s' no es una unidad del juego (se puede: %s)", word, valid_words("poblar"));
-  } else if (item->type == TREASURE_STMT && game_resource_name(word) == NULL) {
-    defeat(item->line, "'%s' no es un recurso del juego (se puede: %s)", word, valid_words("tesoro"));
-  } else if (item->type == CLIMATE_STMT && game_climate_name(word) == NULL) {
-    defeat(item->line, "'%s' no es un clima del juego (se puede: %s)", word, valid_words("clima"));
-  } else if (item->type == ANIMAL_STMT && game_animal_name(word) == NULL) {
-    defeat(item->line, "'%s' no es un animal del juego (se puede: %s)", word, valid_words("fieras"));
-  } else if (item->type == BUILD_STMT && game_building_name(word) == NULL) {
-    defeat(item->line, "'%s' no es un edificio del juego (se puede: %s)", word, valid_words("construir"));
+  const char *setting = NULL, *what = NULL, *valid = NULL;
+  switch (item->type) {
+  case SIZE_STMT: setting = "tamano"; what = "un tamano"; valid = game_size_name(word); break;
+  case TERRAIN_STMT: setting = "terreno"; what = "un terreno"; valid = game_map_name(word); break;
+  case CLIMATE_STMT: setting = "clima"; what = "un clima"; valid = game_climate_name(word); break;
+  case RELIEF_STMT: setting = "relieve"; what = "un relieve"; valid = game_relief_name(word); break;
+  case FOREST_STMT: setting = "bosques"; what = "una cantidad de bosques"; valid = game_forest_name(word); break;
+  case POPULATE_STMT: setting = "poblar"; what = "una unidad"; valid = game_unit_name(word); break;
+  case TREASURE_STMT: setting = "tesoro"; what = "un recurso"; valid = game_resource_name(word); break;
+  case ANIMAL_STMT: setting = "fieras"; what = "un animal"; valid = game_animal_name(word); break;
+  case BUILD_STMT: setting = "construir"; what = "un edificio"; valid = game_building_name(word); break;
+  case WALL_STMT: setting = "muralla"; what = "una muralla"; valid = game_wall_name(word); break;
+  default: break;
+  }
+  if (setting != NULL && valid == NULL) {
+    const char *closest = closest_word(valid_words(setting), word);
+    if (closest != NULL) {
+      defeat(item->line, "'%s' no es %s del juego, quisiste decir '%s'?", word, what, closest);
+    } else {
+      defeat(item->line, "'%s' no es %s del juego (se puede: %s)", word, what, valid_words(setting));
+    }
   }
 
   ASTNode *amount = item->data.worldItem.amount;

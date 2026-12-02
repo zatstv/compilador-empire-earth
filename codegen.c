@@ -16,11 +16,47 @@ typedef struct {
   const char *game;
 } Word;
 
+/* Nombres sacados de dbobjects.dat del juego, sin espacios. Los que empiezan
+   con "h" son heroes: solo puede haber uno de cada uno. */
 static const Word units[] = {
-    {"ciudadano", "Citizen"},          {"ciudadana", "FemaleCitizen"},
-    {"garrotero", "Inf01-Clubman"},    {"mosquetero", "Inf08-Musketeer"},
-    {"elefante", "Cav04-WarElephant"}, {"panzer", "Tank11Panzer"},
-    {"tanque", "Tank12M1A1"},          {"zeus", "MechZeus"},
+    {"ciudadano", "Citizen"},              {"ciudadana", "FemaleCitizen"},
+    {"sacerdote", "Priest"},               {"profeta", "Prophet"},
+    {"garrotero", "Inf01-Clubman"},        {"lanzapiedras", "Inf01-RockThrower"},
+    {"lancero", "Inf02-Spearman"},         {"macero", "Inf03-Maceman"},
+    {"falange", "Inf04-Phalanx"},          {"vikingo", "Inf05-Viking"},
+    {"barbaro", "Inf05-Barbarian"},        {"piquero", "Inf06-Pikeman"},
+    {"espadachin", "Inf06-LongSword"},     {"alabardero", "Inf08-Halberdier"},
+    {"mosquetero", "Inf08-Musketeer"},     {"granadero", "Inf09-Grenadier"},
+    {"ametrallador", "Inf10-MachineGun"},  {"francotirador", "Inf10-Sniper"},
+    {"bazuca", "Inf11-BazookaInfantry"},   {"lanzallamas", "Inf11-FlameThrower"},
+    {"marine", "Inf11-Marine"},            {"centinela", "Inf13-Sentinel"},
+    {"guardian", "Inf14-Guardian"},        {"hondero", "Arch02-Slinger"},
+    {"arquero", "Arch03-SimpleBowman"},    {"ballestero", "Arch05-CrossBow"},
+    {"arquero_largo", "Arch06-LongBow"},   {"arquero_montado", "Arch06-CavalryArcher"},
+    {"jinete", "Cav03-Horseman"},          {"elefante", "Cav04-WarElephant"},
+    {"catafracto", "Cav05-Cataphract"},    {"caballero", "Cav06-Knight"},
+    {"ariete", "Siege04-Ram"},             {"torre_asedio", "Siege04-Tower"},
+    {"panzer", "Tank11Panzer"},            {"sherman", "Tank11Sherman"},
+    {"tanque", "Tank12M1A1"},              {"leopard", "Tank12Leopard"},
+    {"gladiador", "Tank13Gladiator"},      {"centurion", "Tank14Centurion"},
+    {"zeus", "MechZeus"},                  {"apolo", "MechApollo"},
+    {"ares", "MechAres"},                  {"hades", "MechHades"},
+    {"minotauro", "MechMinotaur"},         {"poseidon", "MechPoseidon"},
+    {"gilgamesh", "h2-3Gilgamesh(Morale)"},
+    {"sargon", "h1-3SargonofAkkad(heal)"},
+    {"alejandro", "h1-4AlexandertheGreat(heal)"},
+    {"anibal", "h2-4Hannibal(Morale)"},
+    {"cesar", "h2-5JuliusCaesar(Morale)"},
+    {"carlomagno", "h1-5Charlemagne(heal)"},
+    {"ricardo", "h2-6RichardtheLionheart(Morale)"},
+    {"enrique", "h2-7HenryV(Morale)"},
+    {"isabel", "h1-7Isabella(heal)"},
+    {"isabel_i", "h1-8ElizabethI(heal)"},
+    {"cromwell", "h2-8OliverCromwell(Morale)"},
+    {"napoleon", "h2-9Napoleon(Morale)"},
+    {"bismarck", "h1-9OttoVonBismarck(heal)"},
+    {"rommel", "h1-11Rommel(heal)"},
+    {"molotov", "h2-13SergeiMolotov(Morale)"},
     {NULL, NULL},
 };
 
@@ -77,6 +113,14 @@ static const Word buildings[] = {
     {NULL, NULL},
 };
 
+/* Murallas: piezas "b  Wall - X" y puertas "b  Gate - X" del juego. */
+static const Word walls[] = {
+    {"cobre", "Copper"},     {"bronce", "Bronze"}, {"medieval", "Middle"},
+    {"imperial", "Imperial"}, {"atomica", "WW1"},  {"digital", "Digital"},
+    {NULL, NULL},
+};
+#define WALL_RADIUS 20
+
 /* Lugares para los edificios, en casillas desde el capitolio. Las unidades
    van del lado de x negativa, asi que los edificios van del otro lado. */
 static const double building_spots[][2] = {
@@ -84,6 +128,43 @@ static const double building_spots[][2] = {
     {6, 11}, {1, 11},  {-4, 11}, {11, 11}, {-9, 6},  {-9, 11}, {16, -4}, {16, 1},
 };
 #define BUILDING_SPOTS ((int)(sizeof building_spots / sizeof building_spots[0]))
+
+/* relieve y bosques reemplazan lineas del mapa base (valores probados en el juego) */
+typedef struct {
+  const char *word;
+  const char *key[3];
+  const char *value[3];
+} Setting;
+
+static const Setting reliefs[] = {
+    {"normal", {NULL}, {NULL}},
+    {"plano", {"MaxIntElevation", "HeightMapChaos", NULL}, {"4", "6", NULL}},
+    {"montanoso", {"MaxIntElevation", "ElevationScale", "HeightMapChaos"}, {"15", "1", "50"}},
+    {NULL, {NULL}, {NULL}},
+};
+
+static const Setting forests[] = {
+    {"pocos", {"MaxClumpsPerForest", NULL}, {"1", NULL}},
+    {"normal", {NULL}, {NULL}},
+    {"muchos", {"ForestsPerPlayer", "MaxClumpsPerForest", NULL}, {"4", "4", NULL}},
+    {NULL, {NULL}, {NULL}},
+};
+
+static const Setting *find_setting(const Setting *list, const char *word) {
+  for (; list->word != NULL; list++) {
+    if (strcmp(list->word, word) == 0) return list;
+  }
+  return NULL;
+}
+
+static const char *join_settings(const Setting *list, char *buffer, size_t size) {
+  size_t used = 0;
+  buffer[0] = '\0';
+  for (; list->word != NULL && used < size; list++) {
+    used += snprintf(buffer + used, size - used, "%s%s", used ? ", " : "", list->word);
+  }
+  return buffer;
+}
 
 static const Word sizes[] = {
     {"diminuto", "Diminuto (Tiny)"}, {"pequeno", "Pequeno (Small)"},
@@ -98,10 +179,23 @@ static const char *epochs[15] = {
     "WW1",        "WW2",        "Modern",     "Information", "Nano",
 };
 
+/* Como salen en el menu del juego en espanol (sacado de Language.dll). */
 static const char *epoch_names[15] = {
-    NULL,          "Prehistoria", "Edad de Piedra", "Edad del Cobre", "Edad del Bronce",
-    "Edad Oscura", "Edad Media",  "Renacimiento",   "Imperial",       "Industrial",
-    "Primera Guerra Mundial", "Segunda Guerra Mundial", "Moderna", "Digital", "Nano",
+    NULL,
+    "Edad Prehistorica",
+    "Edad de Piedra",
+    "Edad de Cobre",
+    "Edad de Bronce",
+    "Edad Oscura",
+    "Edad Media",
+    "Renacimiento",
+    "Edad Imperial",
+    "Edad Industrial",
+    "Edad Atomica - IGM",
+    "Edad Atomica - IIGM",
+    "Edad Atomica - Moderna",
+    "Edad Digital",
+    "Nano Edad",
 };
 
 static const char *find(const Word *list, const char *word) {
@@ -116,6 +210,16 @@ const char *game_resource_name(const char *word) { return find(resources, word);
 const char *game_map_name(const char *word) { return find(maps, word); }
 const char *game_size_name(const char *word) { return find(sizes, word); }
 const char *game_climate_name(const char *word) { return find(climates, word); }
+const char *game_relief_name(const char *word) {
+  const Setting *s = find_setting(reliefs, word);
+  return s ? s->word : NULL;
+}
+const char *game_forest_name(const char *word) {
+  const Setting *s = find_setting(forests, word);
+  return s ? s->word : NULL;
+}
+
+static int is_hero(const char *word) { return game_unit_name(word)[0] == 'h'; }
 
 static const Animal *find_animal(const char *word) {
   for (const Animal *a = animals; a->word != NULL; a++) {
@@ -130,6 +234,7 @@ const char *game_animal_name(const char *word) {
 }
 
 const char *game_building_name(const char *word) { return find(buildings, word); }
+const char *game_wall_name(const char *word) { return find(walls, word); }
 
 static const char *join(const Word *list, char *buffer, size_t size) {
   size_t used = 0;
@@ -141,7 +246,7 @@ static const char *join(const Word *list, char *buffer, size_t size) {
 }
 
 const char *valid_words(const char *setting) {
-  static char buffer[512];
+  static char buffer[1024];
   if (strcmp(setting, "fieras") == 0) {
     size_t used = 0;
     buffer[0] = '\0';
@@ -151,7 +256,10 @@ const char *valid_words(const char *setting) {
     return buffer;
   }
   if (strcmp(setting, "construir") == 0) return join(buildings, buffer, sizeof buffer);
+  if (strcmp(setting, "muralla") == 0) return join(walls, buffer, sizeof buffer);
   if (strcmp(setting, "clima") == 0) return join(climates, buffer, sizeof buffer);
+  if (strcmp(setting, "relieve") == 0) return join_settings(reliefs, buffer, sizeof buffer);
+  if (strcmp(setting, "bosques") == 0) return join_settings(forests, buffer, sizeof buffer);
   if (strcmp(setting, "poblar") == 0) return join(units, buffer, sizeof buffer);
   if (strcmp(setting, "tesoro") == 0) return join(resources, buffer, sizeof buffer);
   if (strcmp(setting, "terreno") == 0) return join(maps, buffer, sizeof buffer);
@@ -180,6 +288,8 @@ typedef struct {
   int animalCount;
   Kind buildings[MAX_KINDS];
   int buildingCount;
+  const char *wall;
+  int wallLine;
   int used;
   int line;
 } Group;
@@ -189,6 +299,8 @@ typedef struct {
   const char *size;
   const char *terrain;
   const char *climate;
+  const char *relief;
+  const char *forests;
   long water;
   int hasWater;
   Group common;
@@ -246,12 +358,22 @@ static int add_item(Plan *plan, Group *group, const ASTNode *item, const SymbolT
     group->used = 1;
     return add_kind(plan, group->treasures, &group->treasureCount, item, symbol->value.intValue);
   case CLIMATE_STMT: plan->climate = symbol->value.strValue; break;
+  case RELIEF_STMT: plan->relief = symbol->value.strValue; break;
+  case FOREST_STMT: plan->forests = symbol->value.strValue; break;
   case ANIMAL_STMT:
     group->used = 1;
     return add_kind(plan, group->animals, &group->animalCount, item, symbol->value.intValue);
   case BUILD_STMT:
     group->used = 1;
     return add_kind(plan, group->buildings, &group->buildingCount, item, symbol->value.intValue);
+  case WALL_STMT:
+    if (group->wall != NULL) {
+      return defeat(item->line, "ya hay una muralla aqui, solo se puede poner una");
+    }
+    group->used = 1;
+    group->wall = symbol->value.strValue;
+    group->wallLine = item->line;
+    return 1;
   case EPOCH_BLOCK: {
     Group *epoch = &plan->epoch[symbol->value.intValue];
     if (epoch->used) plan->merged++;
@@ -295,6 +417,11 @@ static int check_limits(const Group *group) {
     }
   }
   for (int i = 0; i < group->unitCount; i++) {
+    if (is_hero(group->units[i].word) && group->units[i].amount > 1) {
+      fprintf(stderr, "DERROTA en la linea %d: %s es un heroe y solo hay uno (pediste %ld)\n",
+              group->units[i].line, group->units[i].word, group->units[i].amount);
+      return 0;
+    }
     if (group->units[i].amount > MAX_UNITS_PER_KIND) {
       fprintf(stderr, "DERROTA en la linea %d: no caben mas de %d %s por jugador (pediste %ld)\n",
               group->units[i].line, MAX_UNITS_PER_KIND, group->units[i].word,
@@ -326,6 +453,23 @@ static int build_plan(const ASTNode *program, const SymbolTable *table, Plan *pl
   int normal = count_buildings(&plan->common);
   for (int e = 1; e <= 14; e++) {
     if (!check_limits(&plan->epoch[e])) return 0;
+    for (int i = 0; i < plan->epoch[e].unitCount; i++) {
+      const Kind *unit = &plan->epoch[e].units[i];
+      if (!is_hero(unit->word)) continue;
+      for (int j = 0; j < plan->common.unitCount; j++) {
+        if (strcmp(plan->common.units[j].word, unit->word) == 0) {
+          fprintf(stderr, "DERROTA en la linea %d: %s ya esta en el imperio (linea %d) y es un heroe, "
+                          "no puede salir otra vez en la epoca %d\n",
+                  unit->line, unit->word, plan->common.units[j].line, e);
+          return 0;
+        }
+      }
+    }
+    if (plan->epoch[e].wall != NULL && plan->common.wall != NULL) {
+      fprintf(stderr, "DERROTA en la linea %d: el imperio ya tiene muralla (linea %d), no se puede poner "
+                      "otra en la epoca %d\n", plan->epoch[e].wallLine, plan->common.wallLine, e);
+      return 0;
+    }
     int epochNormal = count_buildings(&plan->epoch[e]);
     if (normal + epochNormal > BUILDING_SPOTS) {
       fprintf(stderr, "DERROTA en la linea %d: en la epoca %d no caben mas de %d edificios alrededor del "
@@ -369,6 +513,29 @@ typedef struct {
   int building;
 } Cursor;
 
+/* Muralla cuadrada alrededor del capitolio. El juego ignora el giro de las
+   piezas, asi que van cada media casilla para que se vean unidas (probado en el
+   juego). Arriba y abajo hay una puerta en el centro. */
+static void write_wall(FILE *map, const char *word) {
+  const char *kind = game_wall_name(word);
+  const int r = WALL_RADIUS;
+  for (int side = -1; side <= 1; side += 2) {
+    fprintf(map, "PlaceUnit\t\t\t\t(bGate-%s,\t\t0.0,\t%.1f,\t\t180)\r\n", kind, (double)side * r);
+  }
+  for (int half = -2 * r; half <= 2 * r; half++) {
+    for (int side = -1; side <= 1; side += 2) {
+      if (half < -3 || half > 3) {
+        fprintf(map, "PlaceUnit\t\t\t\t(bWall-%s,\t\t%.1f,\t%.1f,\t\t180)\r\n", kind, half / 2.0,
+                (double)side * r);
+      }
+      if (half > -2 * r && half < 2 * r) {
+        fprintf(map, "PlaceUnit\t\t\t\t(bWall-%s,\t\t%.1f,\t%.1f,\t\t180)\r\n", kind,
+                (double)side * r, half / 2.0);
+      }
+    }
+  }
+}
+
 static Cursor write_group(FILE *map, const Group *group, Cursor at) {
   double x = at.x;
   for (int i = 0; i < group->unitCount; i++) {
@@ -395,6 +562,7 @@ static Cursor write_group(FILE *map, const Group *group, Cursor at) {
               spot[1]);
     }
   }
+  if (group->wall != NULL) write_wall(map, group->wall);
   for (int i = 0; i < group->animalCount; i++) {
     const Animal *a = find_animal(group->animals[i].word);
     for (long k = 0; k < group->animals[i].amount; k++) {
@@ -403,6 +571,18 @@ static Cursor write_group(FILE *map, const Group *group, Cursor at) {
   }
   at.x = x;
   return at;
+}
+
+/* Si la linea del mapa base empieza con una de las palabras del ajuste,
+   devuelve el valor nuevo que va en esa linea. */
+static const char *setting_value(const Setting *setting, const char *line) {
+  size_t keyLength = strcspn(line, " \t");
+  for (int i = 0; i < 3 && setting->key[i] != NULL; i++) {
+    if (strlen(setting->key[i]) == keyLength && strncmp(line, setting->key[i], keyLength) == 0) {
+      return setting->value[i];
+    }
+  }
+  return NULL;
 }
 
 static int write_map(const Plan *plan, const char *source_path, const char *folder, char *out,
@@ -426,6 +606,16 @@ static int write_map(const Plan *plan, const char *source_path, const char *fold
   char line[1024];
   while (fgets(line, sizeof line, base) != NULL) {
     if (strncmp(line, "StringTableID", 13) == 0) continue;
+    const char *changed = NULL;
+    if (plan->relief != NULL) changed = setting_value(find_setting(reliefs, plan->relief), line);
+    if (changed == NULL && plan->forests != NULL) {
+      changed = setting_value(find_setting(forests, plan->forests), line);
+    }
+    if (changed != NULL) {
+      size_t keyLength = strcspn(line, " \t");
+      fprintf(map, "%.*s\t\t\t\t%s\r\n", (int)keyLength, line, changed);
+      continue;
+    }
     if (plan->climate != NULL && strncmp(line, "#include \"Common\\Map Climate\"", 29) == 0) {
       fprintf(map, "#define\t\t(MAP_CLIMATE_RMV,1)\r\n");
       fprintf(map, "#define\t\t(%s,\t1)\r\n", game_climate_name(plan->climate));
@@ -459,7 +649,7 @@ static int write_map(const Plan *plan, const char *source_path, const char *fold
 
 static void print_group(const Group *group) {
   if (group->unitCount == 0 && group->treasureCount == 0 && group->animalCount == 0 &&
-      group->buildingCount == 0) {
+      group->buildingCount == 0 && group->wall == NULL) {
     printf("    (nada extra)\n");
   }
   for (int i = 0; i < group->unitCount; i++) {
@@ -470,6 +660,9 @@ static void print_group(const Group *group) {
   }
   for (int i = 0; i < group->buildingCount; i++) {
     printf("    %ld edificio %s\n", group->buildings[i].amount, group->buildings[i].word);
+  }
+  if (group->wall != NULL) {
+    printf("    muralla %s alrededor de la ciudad, con 2 puertas\n", group->wall);
   }
   for (int i = 0; i < group->animalCount; i++) {
     const Animal *a = find_animal(group->animals[i].word);
@@ -493,6 +686,8 @@ int generate_map(const ASTNode *program, const SymbolTable *table, const char *s
   printf("  Mapa base:  %s (terreno %s)", game_map_name(plan.terrain), plan.terrain);
   if (plan.hasWater) printf(", agua %ld de 10", plan.water);
   if (plan.climate) printf(", clima %s", plan.climate);
+  if (plan.relief) printf(", relieve %s", plan.relief);
+  if (plan.forests) printf(", bosques %s", plan.forests);
   printf("\n  Tamano:     escoger %s en el menu de la partida\n", game_size_name(plan.size));
   printf("  Cada jugador empieza con lo normal del mapa, y ademas:\n");
   print_group(&plan.common);

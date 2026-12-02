@@ -74,16 +74,22 @@ imperio todos {
 | `terreno` | pradera, montanas, continente, islas, islitas, mediterraneo, torneo |
 | `tamano` | diminuto, pequeno, mediano, grande, enorme, gigante |
 | `agua` | de 0 (nada) a 10 (casi todo agua) |
-| `poblar` | ciudadano, ciudadana, garrotero, mosquetero, elefante, panzer, tanque, zeus (máximo 50 de cada uno) |
+| `poblar` | 46 unidades de todas las épocas: ciudadano, ciudadana, sacerdote, profeta, garrotero, lanzapiedras, lancero, macero, falange, vikingo, barbaro, piquero, espadachin, alabardero, mosquetero, granadero, ametrallador, francotirador, bazuca, lanzallamas, marine, centinela, guardian, hondero, arquero, ballestero, arquero_largo, arquero_montado, jinete, elefante, catafracto, caballero, ariete, torre_asedio, panzer, sherman, tanque, leopard, gladiador, centurion, zeus, apolo, ares, hades, minotauro, poseidon (máximo 50 de cada uno) |
+| `poblar` (héroes) | gilgamesh, sargon, alejandro, anibal, cesar, carlomagno, ricardo, enrique, isabel, isabel_i, cromwell, napoleon, bismarck, rommel, molotov (solo 1 de cada uno) |
 | `tesoro` | oro, hierro, piedra, bayas (máximo 20 minas de cada uno) |
 | `clima` | pasto, nieve, desierto (si no se pone, el juego lo sortea) |
+| `relieve` | plano, normal, montanoso |
+| `bosques` | pocos, normal, muchos |
 | `construir` | casa, granero, granja, cuartel, arqueria, establo, asedio, templo, hospital, universidad, torre, fortaleza, aldea, fabrica_tanques, antiaerea, fabrica_cyber (máximo 5 de cada uno y 16 en total) |
 | `fieras` | venado, cabra, caballo, jirafa, avestruz, elefante, morsa, hipopotamo para cazar; lobo y tigre salvajes (máximo 10 de cada uno) |
+| `muralla` | cobre, bronce, medieval, imperial, atomica, digital (una muralla cuadrada con 2 puertas alrededor de la ciudad) |
 
 - Solo hay un `mundo` y un `imperio`, porque el juego le da a todos los jugadores lo mismo del mapa.
 - El `terreno` escoge el mapa del juego que se usa de base. El `tamano` se escoge en el menú de la partida, así que el compilador solo lo recuerda en el reporte.
 - Las cantidades pueden ser números, unidades, cuentas o llamadas a estrategias.
 - Si se repite un `poblar`, `tesoro`, `construir` o `fieras` del mismo tipo, se juntan en uno solo.
+- Si un nombre está mal escrito, el compilador busca el más parecido y pregunta "quisiste decir...?".
+- Un héroe solo puede salir una vez: si está en el imperio, no puede estar también en un bloque de época. Lo mismo con la muralla.
 - Los edificios se ponen alrededor del capitolio, del lado contrario a las unidades. Las maravillas no se pueden poner desde el mapa porque el juego se cierra (probado), así que se construyen en la partida. Los animales para cazar salen cerca y los salvajes un poco más lejos.
 - El mapa se guarda en `Data/Random Map Scripts` del juego. Si el juego está en otra carpeta, se pone en la variable `EE_MAPAS`.
 
@@ -102,15 +108,15 @@ imperio todos {
 }
 ```
 
-| Época | Nombre | | Época | Nombre |
+| Época | Nombre en el menú del juego | | Época | Nombre en el menú del juego |
 |---|---|---|---|---|
-| 1 | Prehistoria | | 8 | Imperial |
-| 2 | Edad de Piedra | | 9 | Industrial |
-| 3 | Edad del Cobre | | 10 | Primera Guerra Mundial |
-| 4 | Edad del Bronce | | 11 | Segunda Guerra Mundial |
-| 5 | Edad Oscura | | 12 | Moderna |
-| 6 | Edad Media | | 13 | Digital |
-| 7 | Renacimiento | | 14 | Nano |
+| 1 | Edad Prehistórica | | 8 | Edad Imperial |
+| 2 | Edad de Piedra | | 9 | Edad Industrial |
+| 3 | Edad de Cobre | | 10 | Edad Atómica - IGM (Primera Guerra) |
+| 4 | Edad de Bronce | | 11 | Edad Atómica - IIGM (Segunda Guerra) |
+| 5 | Edad Oscura | | 12 | Edad Atómica - Moderna |
+| 6 | Edad Media | | 13 | Edad Digital |
+| 7 | Renacimiento | | 14 | Nano Edad |
 
 - El número de la época puede ser una cuenta o una unidad de tipo `epoca`.
 - Si dos bloques son de la misma época, se juntan.
@@ -215,6 +221,8 @@ Si algo está mal el compilador muestra `DERROTA en la linea N:` y qué fue lo q
 - [x] Cosas distintas según la época de la partida
 - [x] Optimización sencilla y reporte final
 - [x] Clima, edificios y animales en el mapa
+- [x] Héroes, más unidades, murallas, relieve y bosques
+- [x] Sugerencias "quisiste decir...?" en los errores
 
 ## Cómo correrlo
 

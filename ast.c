@@ -386,8 +386,11 @@ static void statement_rows(const ASTNode *node, int depth) {
       case POPULATE_STMT: name = "Poblar"; break;
       case TREASURE_STMT: name = "Tesoro"; break;
       case CLIMATE_STMT: name = "Clima"; break;
+      case RELIEF_STMT: name = "Relieve"; break;
+      case FOREST_STMT: name = "Bosques"; break;
       case ANIMAL_STMT: name = "Fieras"; break;
       case BUILD_STMT: name = "Construir"; break;
+      case WALL_STMT: name = "Muralla"; break;
       default: break;
       }
       if (item->amount == NULL) {
@@ -462,8 +465,11 @@ void free_ast(ASTNode *node) {
     case POPULATE_STMT:
     case TREASURE_STMT:
     case CLIMATE_STMT:
+    case RELIEF_STMT:
+    case FOREST_STMT:
     case ANIMAL_STMT:
     case BUILD_STMT:
+    case WALL_STMT:
       free(node->data.worldItem.word);
       free_ast(node->data.worldItem.amount);
       break;

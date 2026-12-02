@@ -170,8 +170,11 @@ static void optimize_statement(ASTNode *node) {
   case POPULATE_STMT:
   case TREASURE_STMT:
   case CLIMATE_STMT:
+  case RELIEF_STMT:
+  case FOREST_STMT:
   case ANIMAL_STMT:
-  case BUILD_STMT: fold_expression(node->data.worldItem.amount); break;
+  case BUILD_STMT:
+  case WALL_STMT: fold_expression(node->data.worldItem.amount); break;
   case IF_STMT:
     fold_expression(node->data.ifStatement.condition);
     optimize_list(&node->data.ifStatement.thenBody);
