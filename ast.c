@@ -372,6 +372,12 @@ static void statement_rows(const ASTNode *node, int depth) {
       table_row(node->line, depth + 1, "Repetir", "-", "-",
                 node->data.whileStatement.body ? "" : "(vacio)");
       statement_rows(node->data.whileStatement.body, depth + 2);
+    } else if (node->type == OUTPOST_BLOCK) {
+      table_row(node->line, depth, "Barrio", "-", "-", node->data.block.identifier);
+      statement_rows(node->data.block.body, depth + 1);
+    } else if (node->type == OUTSKIRTS_BLOCK) {
+      table_row(node->line, depth, "Afueras", "-", "-", "");
+      statement_rows(node->data.block.body, depth + 1);
     } else if (node->type == EPOCH_BLOCK) {
       table_row(node->line, depth, "En epoca", "-", "-", "");
       expression_rows(node->data.epochBlock.epoch, depth + 1);
@@ -456,6 +462,8 @@ void free_ast(ASTNode *node) {
       break;
     case WORLD_DECL:
     case EMPIRE_DECL:
+    case OUTPOST_BLOCK:
+    case OUTSKIRTS_BLOCK:
       free(node->data.block.identifier);
       free_ast(node->data.block.body);
       break;

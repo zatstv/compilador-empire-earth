@@ -68,6 +68,8 @@ static void lexical_error(const char *message) {
 "fieras"               { yylval.line = yylineno; TOKEN(TOKEN_ANIMAL); }
 "construir"            { yylval.line = yylineno; TOKEN(TOKEN_BUILD); }
 "muralla"              { yylval.line = yylineno; TOKEN(TOKEN_WALL); }
+"barrio"               { pending_block = TOKEN_OUTPOST; yylval.line = yylineno; TOKEN(TOKEN_OUTPOST); }
+"afueras"              { pending_block = TOKEN_OUTSKIRTS; yylval.line = yylineno; TOKEN(TOKEN_OUTSKIRTS); }
 "en"                   { pending_block = TOKEN_IN; yylval.line = yylineno; TOKEN(TOKEN_IN); }
 
 "recurso"              { yylval.type.value = TYPE_RECURSO; yylval.type.line = yylineno; TOKEN(TOKEN_TYPE); }

@@ -14,6 +14,7 @@ const char *game_forest_name(const char *word);
 const char *game_animal_name(const char *word);
 const char *game_building_name(const char *word);
 const char *game_wall_name(const char *word);
+const char *game_outpost_name(const char *word);
 const char *valid_words(const char *setting);
 
 int program_has_world(const ASTNode *program);

@@ -80,7 +80,7 @@ imperio todos {
 | `clima` | pasto, nieve, desierto (si no se pone, el juego lo sortea) |
 | `relieve` | plano, normal, montanoso |
 | `bosques` | pocos, normal, muchos |
-| `construir` | casa, granero, granja, cuartel, arqueria, establo, asedio, templo, hospital, universidad, torre, fortaleza, aldea, fabrica_tanques, antiaerea, fabrica_cyber (máximo 5 de cada uno y 16 en total) |
+| `construir` | casa, granero, granja, cuartel, arqueria, establo, asedio, templo, hospital, universidad, torre, fortaleza, aldea, fabrica_tanques, antiaerea, fabrica_cyber (máximo 10 de cada uno; hay 24 lugares en la ciudad y 10 más para torres y antiaéreas) |
 | `fieras` | venado, cabra, caballo, jirafa, avestruz, elefante, morsa, hipopotamo para cazar; lobo y tigre salvajes (máximo 10 de cada uno) |
 | `muralla` | cobre, bronce, medieval, imperial, atomica, digital (una muralla cuadrada con 2 puertas alrededor de la ciudad) |
 
@@ -90,8 +90,23 @@ imperio todos {
 - Si se repite un `poblar`, `tesoro`, `construir` o `fieras` del mismo tipo, se juntan en uno solo.
 - Si un nombre está mal escrito, el compilador busca el más parecido y pregunta "quisiste decir...?".
 - Un héroe solo puede salir una vez: si está en el imperio, no puede estar también en un bloque de época. Lo mismo con la muralla.
-- Los edificios se ponen alrededor del capitolio, del lado contrario a las unidades. Las maravillas no se pueden poner desde el mapa porque el juego se cierra (probado), así que se construyen en la partida. Los animales para cazar salen cerca y los salvajes un poco más lejos.
+- El mapa se arma como una **ciudad en defensa**: los aldeanos trabajan alrededor del capitolio, los edificios lo rodean por todos lados, las torres y antiaéreas van en las esquinas de la muralla y junto a las puertas, y el ejército se reparte entre las dos puertas (norte y sur): infantería al frente, arqueros detrás, caballería en los flancos, tanques y asedio atrás, y los héroes con sus tropas. No importa en qué orden se escriban las unidades.
+- Si algo ya no cabe en la ciudad, el compilador da DERROTA en vez de hacer un mapa roto.
+- Los animales para cazar salen cerca y los salvajes un poco más lejos.
 - El mapa se guarda en `Data/Random Map Scripts` del juego. Si el juego está en otra carpeta, se pone en la variable `EE_MAPAS`.
+
+Dentro del imperio, `barrio` llena una esquina de la ciudad por dentro de la muralla (noreste, noroeste, sureste o suroeste), con hasta 2 edificios y 15 unidades. Con `afueras` se ponen minas y animales lejos de la ciudad, entre 25 y 40 casillas, como hacen los mapas del juego con el oro y los tigres. El juego no deja poner edificios ni unidades del jugador a más de unas 20 casillas del capitolio (probado: a 24 ya no pone nada), por eso las afueras solo llevan `tesoro` y `fieras`.
+
+```
+barrio noreste {
+    construir granja 2;
+    poblar ciudadano 8;
+}
+afueras {
+    tesoro oro 4;
+    fieras tigre 3;
+}
+```
 
 Dentro del imperio, `en epoca` agrega cosas que solo salen si la partida empieza en esa época (se escoge en el menú):
 
@@ -223,6 +238,7 @@ Si algo está mal el compilador muestra `DERROTA en la linea N:` y qué fue lo q
 - [x] Clima, edificios y animales en el mapa
 - [x] Héroes, más unidades, murallas, relieve y bosques
 - [x] Sugerencias "quisiste decir...?" en los errores
+- [x] Ciudad acomodada en defensa, barrios en las esquinas y afueras con minas y animales
 
 ## Cómo correrlo
 

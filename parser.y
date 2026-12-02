@@ -43,7 +43,7 @@ static void syntax_defeat(int line, const char *message, const char *name) {
 %token <line> TOKEN_FUNCTION TOKEN_RETURN TOKEN_NOTHING
 %token <line> TOKEN_WORLD TOKEN_EMPIRE TOKEN_SIZE TOKEN_TERRAIN TOKEN_WATER
 %token <line> TOKEN_POPULATE TOKEN_TREASURE TOKEN_IN
-%token <line> TOKEN_CLIMATE TOKEN_ANIMAL TOKEN_BUILD TOKEN_RELIEF TOKEN_FORESTS TOKEN_WALL
+%token <line> TOKEN_CLIMATE TOKEN_ANIMAL TOKEN_BUILD TOKEN_RELIEF TOKEN_FORESTS TOKEN_WALL TOKEN_OUTPOST TOKEN_OUTSKIRTS
 %token <line> TOKEN_IF TOKEN_ELSE TOKEN_WHILE
 %token TOKEN_EQ TOKEN_NE TOKEN_LE TOKEN_GE
 %token <type> TOKEN_TYPE
@@ -67,7 +67,7 @@ static void syntax_defeat(int line, const char *message, const char *name) {
 %type <node> function_call optional_arguments argument_list
 %type <node> world_declaration world_setting_list world_setting
 %type <node> empire_declaration empire_statement_list empire_statement
-%type <node> empire_item epoch_block epoch_statement_list epoch_statement
+%type <node> empire_item epoch_block outpost_block outskirts_block epoch_statement_list epoch_statement
 %type <node> if_statement block optional_else_block while_statement
 %type <node> array_method_call
 %type <parameter> optional_parameters parameter_list parameter
@@ -197,6 +197,8 @@ empire_statement_list:
 empire_statement:
     empire_item { $$ = $1; }
     | epoch_block { $$ = $1; }
+    | outpost_block { $$ = $1; }
+    | outskirts_block { $$ = $1; }
     | error ';' {
         yyerrok;
         $$ = NULL;
@@ -211,6 +213,27 @@ epoch_block:
         $$ = create_epoch_block($3, $5, $1);
     }
     | TOKEN_IN error '}' {
+        yyerrok;
+        $$ = NULL;
+    }
+    ;
+
+outpost_block:
+    TOKEN_OUTPOST TOKEN_IDENTIFIER '{' epoch_statement_list '}' {
+        $$ = create_block_decl(OUTPOST_BLOCK, $2.text, $4, $1);
+        free($2.text);
+    }
+    | TOKEN_OUTPOST error '}' {
+        yyerrok;
+        $$ = NULL;
+    }
+    ;
+
+outskirts_block:
+    TOKEN_OUTSKIRTS '{' epoch_statement_list '}' {
+        $$ = create_block_decl(OUTSKIRTS_BLOCK, "afueras", $3, $1);
+    }
+    | TOKEN_OUTSKIRTS error '}' {
         yyerrok;
         $$ = NULL;
     }
@@ -470,16 +493,19 @@ expression:
 %%
 
 static const char *block_name(int block, int form) {
-    static const char *names[6][3] = {
+    static const char *names[8][3] = {
         {"la estrategia", "una estrategia", "de la estrategia"},
         {"el mundo", "un mundo", "del mundo"},
         {"el imperio", "un imperio", "del imperio"},
         {"el si", "un si", "del si"},
         {"el mientras", "un mientras", "del mientras"},
         {"el bloque de epoca", "un bloque de epoca", "del bloque de epoca"},
+        {"el barrio", "un barrio", "del barrio"},
+        {"las afueras", "unas afueras", "de las afueras"},
     };
     int row = block == TOKEN_WORLD ? 1 : block == TOKEN_EMPIRE ? 2 : block == TOKEN_IF ? 3 :
-              block == TOKEN_WHILE ? 4 : block == TOKEN_IN ? 5 : 0;
+              block == TOKEN_WHILE ? 4 : block == TOKEN_IN ? 5 : block == TOKEN_OUTPOST ? 6 :
+              block == TOKEN_OUTSKIRTS ? 7 : 0;
     return names[row][form];
 }
 
@@ -501,13 +527,18 @@ void yyerror(const char *s) {
                (open_braces == 0 || current_block != TOKEN_WORLD)) {
         fprintf(stderr, "DERROTA en la linea %d: %s solo se usa dentro del mundo\n", yylineno,
                 yytext);
+    } else if ((yychar == TOKEN_OUTPOST || yychar == TOKEN_OUTSKIRTS) &&
+               (open_braces == 0 || current_block != TOKEN_EMPIRE)) {
+        fprintf(stderr, "DERROTA en la linea %d: %s solo se usa dentro de un imperio\n", yylineno,
+                yytext);
     } else if (yychar == TOKEN_IN && (open_braces == 0 || current_block != TOKEN_EMPIRE)) {
         fprintf(stderr, "DERROTA en la linea %d: en epoca solo se usa dentro de un imperio\n",
                 yylineno);
     } else if ((yychar == TOKEN_POPULATE || yychar == TOKEN_TREASURE || yychar == TOKEN_ANIMAL ||
                 yychar == TOKEN_BUILD || yychar == TOKEN_WALL) &&
                (open_braces == 0 ||
-                (current_block != TOKEN_EMPIRE && current_block != TOKEN_IN))) {
+                (current_block != TOKEN_EMPIRE && current_block != TOKEN_IN &&
+                 current_block != TOKEN_OUTPOST && current_block != TOKEN_OUTSKIRTS))) {
         fprintf(stderr, "DERROTA en la linea %d: %s solo se usa dentro de un imperio\n", yylineno,
                 yytext);
     } else if (yychar == TOKEN_RETURN && (open_braces == 0 || current_block != TOKEN_FUNCTION)) {
@@ -542,7 +573,8 @@ void yyerror(const char *s) {
                yychar == TOKEN_TREASURE || yychar == TOKEN_IF || yychar == TOKEN_ELSE ||
                yychar == TOKEN_WHILE || yychar == TOKEN_IN || yychar == TOKEN_CLIMATE ||
                yychar == TOKEN_ANIMAL || yychar == TOKEN_BUILD || yychar == TOKEN_RELIEF ||
-               yychar == TOKEN_FORESTS || yychar == TOKEN_WALL) {
+               yychar == TOKEN_FORESTS || yychar == TOKEN_WALL || yychar == TOKEN_OUTPOST ||
+               yychar == TOKEN_OUTSKIRTS) {
         fprintf(stderr, "DERROTA en la linea %d: '%s' es palabra reservada y no se puede usar ahi\n",
                 yylineno, yytext);
     } else {

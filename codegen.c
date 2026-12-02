@@ -1,5 +1,6 @@
 #include "codegen.h"
 #include <ctype.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -9,10 +10,7 @@
 #define MAX_TREASURE_PER_KIND 20
 #define MAX_KINDS 16
 #define MAX_ANIMALS_PER_KIND 10
-#define MAX_BUILDINGS_PER_KIND 5
-#define UNITS_PER_COLUMN 8
-/* Las unidades van en columnas hacia x negativa; mas alla de esto chocan con la muralla. */
-#define LAST_UNIT_COLUMN -18.0
+#define MAX_BUILDINGS_PER_KIND 10
 
 typedef struct {
   const char *word;
@@ -124,14 +122,48 @@ static const Word walls[] = {
 };
 #define WALL_RADIUS 20
 
-/* Lugares para los edificios, en casillas desde el capitolio. Las unidades
-   van del lado de x negativa, asi que los edificios van del otro lado. */
+/* Ciudad en defensa (casillas desde el capitolio; la muralla esta a 20 y sus
+   puertas en (0, 20) y (0, -20)). Los edificios rodean el capitolio por todos
+   lados, sin tapar las filas del ejercito que van frente a las puertas. */
 static const double building_spots[][2] = {
-    {6, -4}, {6, 1},   {6, 6},   {1, 6},   {-4, 6},  {11, -4}, {11, 1}, {11, 6},
-    {6, 11}, {1, 11},  {-4, 11}, {11, 11}, {-9, 6},  {-9, 11}, {16, -4}, {16, 1},
-    {16, 6}, {16, 11}, {6, 16},  {1, 16},  {-4, 16}, {11, 16}, {16, 16}, {-9, 16},
+    {7, 0},   {-7, 0},  {5, 5},    {-5, 5},   {5, -5},   {-5, -5},  {0, 7},    {0, -7},
+    {11, 0},  {-11, 0}, {10, 5},   {-10, 5},  {10, -5},  {-10, -5}, {15, 0},   {-15, 0},
+    {15, 5},  {-15, 5}, {15, -5},  {-15, -5}, {15, 10},  {-15, 10}, {15, -10}, {-15, -10},
 };
+/* Torres y antiaereas: a los lados de cada puerta y en las esquinas. */
+static const double defense_spots[][2] = {
+    {4, 18},   {-4, 18},   {4, -18},  {-4, -18}, {17, 17},
+    {-17, 17}, {17, -17}, {-17, -17}, {18, 0},   {-18, 0},
+};
+/* Barrios: las 4 esquinas de la ciudad, por dentro de la muralla. El juego no
+   deja poner nada del jugador a mas de ~20 casillas del capitolio (probado: a
+   24 ya no pone nada), asi que fuera de la muralla solo van minas y animales
+   (las afueras). Lugares para la esquina noreste; las otras usan los signos. */
+typedef struct {
+  const char *word;
+  double x, y;
+} Direction;
+
+static const Direction directions[] = {
+    {"noreste", 1, 1}, {"noroeste", -1, 1}, {"sureste", 1, -1}, {"suroeste", -1, -1},
+    {NULL, 0, 0},
+};
+#define MAX_OUTPOSTS 4
+static const double outpost_spots[][2] = {{14.5, 13}, {17.5, 13}};
+static const double outpost_units[][2] = {
+    {13.5, 15.5}, {14.5, 15.5}, {15.5, 15.5}, {16.5, 15.5}, {17.5, 15.5}, {18.5, 15.5},
+    {13.5, 16.5}, {14.5, 16.5}, {15.5, 16.5}, {13.5, 17.5}, {14.5, 17.5}, {15.5, 17.5},
+    {13.5, 18.5}, {14.5, 18.5}, {15.5, 18.5},
+};
+#define OUTPOST_SPOTS ((int)(sizeof outpost_spots / sizeof outpost_spots[0]))
+#define OUTPOST_UNITS ((int)(sizeof outpost_units / sizeof outpost_units[0]))
+
 #define BUILDING_SPOTS ((int)(sizeof building_spots / sizeof building_spots[0]))
+#define DEFENSE_SPOTS ((int)(sizeof defense_spots / sizeof defense_spots[0]))
+#define FRONT_ROW 16.0
+#define LAST_ROW 9.5
+#define ROW_GAP 1.5
+#define CIVIL_SPOTS 24
 
 /* relieve y bosques reemplazan lineas del mapa base (valores probados en el juego) */
 typedef struct {
@@ -240,6 +272,18 @@ const char *game_animal_name(const char *word) {
 const char *game_building_name(const char *word) { return find(buildings, word); }
 const char *game_wall_name(const char *word) { return find(walls, word); }
 
+static const Direction *find_direction(const char *word) {
+  for (const Direction *d = directions; d->word != NULL; d++) {
+    if (strcmp(d->word, word) == 0) return d;
+  }
+  return NULL;
+}
+
+const char *game_outpost_name(const char *word) {
+  const Direction *d = find_direction(word);
+  return d ? d->word : NULL;
+}
+
 static const char *join(const Word *list, char *buffer, size_t size) {
   size_t used = 0;
   buffer[0] = '\0';
@@ -261,6 +305,14 @@ const char *valid_words(const char *setting) {
   }
   if (strcmp(setting, "construir") == 0) return join(buildings, buffer, sizeof buffer);
   if (strcmp(setting, "muralla") == 0) return join(walls, buffer, sizeof buffer);
+  if (strcmp(setting, "barrio") == 0) {
+    size_t used = 0;
+    buffer[0] = '\0';
+    for (const Direction *d = directions; d->word != NULL; d++) {
+      used += snprintf(buffer + used, sizeof buffer - used, "%s%s", used ? ", " : "", d->word);
+    }
+    return buffer;
+  }
   if (strcmp(setting, "clima") == 0) return join(climates, buffer, sizeof buffer);
   if (strcmp(setting, "relieve") == 0) return join_settings(reliefs, buffer, sizeof buffer);
   if (strcmp(setting, "bosques") == 0) return join_settings(forests, buffer, sizeof buffer);
@@ -299,6 +351,12 @@ typedef struct {
 } Group;
 
 typedef struct {
+  const Direction *direction;
+  int line;
+  Group group;
+} Outpost;
+
+typedef struct {
   const char *name;
   const char *size;
   const char *terrain;
@@ -309,6 +367,9 @@ typedef struct {
   int hasWater;
   Group common;
   Group epoch[15];
+  Outpost outposts[MAX_OUTPOSTS];
+  int outpostCount;
+  Group outskirts;
   int merged;
 } Plan;
 
@@ -378,6 +439,23 @@ static int add_item(Plan *plan, Group *group, const ASTNode *item, const SymbolT
     group->wall = symbol->value.strValue;
     group->wallLine = item->line;
     return 1;
+  case OUTPOST_BLOCK: {
+    const Direction *direction = find_direction(symbol->value.strValue);
+    for (int i = 0; i < plan->outpostCount; i++) {
+      if (plan->outposts[i].direction == direction) {
+        return defeat(item->line, "ya hay un barrio en esa esquina");
+      }
+    }
+    Outpost *outpost = &plan->outposts[plan->outpostCount++];
+    outpost->direction = direction;
+    outpost->line = item->line;
+    outpost->group.line = item->line;
+    return add_items(plan, &outpost->group, item->data.block.body, table);
+  }
+  case OUTSKIRTS_BLOCK:
+    plan->outskirts.used = 1;
+    if (plan->outskirts.line == 0) plan->outskirts.line = item->line;
+    return add_items(plan, &plan->outskirts, item->data.block.body, table);
   case EPOCH_BLOCK: {
     Group *epoch = &plan->epoch[symbol->value.intValue];
     if (epoch->used) plan->merged++;
@@ -397,40 +475,186 @@ static int add_items(Plan *plan, Group *group, const ASTNode *item, const Symbol
   return 1;
 }
 
-/* Calcula hasta donde llegan las columnas de unidades de un grupo, igual que
-   write_group, sin escribir nada. Devuelve la x donde empieza el siguiente grupo. */
-static double units_reach(const Group *group, double x, double *farthest) {
-  for (int i = 0; i < group->unitCount; i++) {
-    long amount = group->units[i].amount;
-    if (amount <= 0) continue;
-    double step = strstr(game_unit_name(group->units[i].word), "Citizen") ? 0.5 : 1.0;
-    x -= (double)((amount - 1) / UNITS_PER_COLUMN);
-    if (x < *farthest) *farthest = x;
-    x -= step + 0.5;
+enum { ROLE_CIVIL, ROLE_HERO, ROLE_INFANTRY, ROLE_RANGED, ROLE_CAVALRY, ROLE_HEAVY };
+
+static int unit_role(const char *game) {
+  if (strstr(game, "Citizen") || strcmp(game, "Priest") == 0 || strcmp(game, "Prophet") == 0) {
+    return ROLE_CIVIL;
   }
-  return x;
+  if (game[0] == 'h') return ROLE_HERO;
+  if (strncmp(game, "Cav", 3) == 0 || strstr(game, "Cavalry") != NULL) return ROLE_CAVALRY;
+  if (strncmp(game, "Arch", 4) == 0) return ROLE_RANGED;
+  if (strncmp(game, "Inf", 3) == 0) return ROLE_INFANTRY;
+  return ROLE_HEAVY;
 }
 
-static int check_room(const Group *group, double x, int epoch) {
-  double farthest = 0;
-  units_reach(group, x, &farthest);
-  if (farthest < LAST_UNIT_COLUMN) {
-    if (epoch > 0) {
-      fprintf(stderr, "DERROTA en la linea %d: en la epoca %d hay demasiadas unidades, no caben antes "
-                      "de la muralla (quita algunas o pon menos tipos)\n", group->line, epoch);
-    } else {
-      fprintf(stderr, "DERROTA: el imperio tiene demasiadas unidades, no caben antes de la muralla "
-                      "(quita algunas o pon menos tipos)\n");
+/* Por donde va llenando la ciudad. Hay dos puertas (0 = norte, 1 = sur) y el
+   ejercito se reparte entre las dos, una unidad a cada una. */
+typedef struct {
+  int civil;
+  int heroes;
+  int next;
+  int cavalry[2];
+  double rowY[2];
+  double rowX[2];
+  int lastRole[2];
+  int building;
+  int defense;
+} Cursor;
+
+static Cursor new_cursor(void) {
+  Cursor at = {0, 0, 0, {0, 0}, {FRONT_ROW, FRONT_ROW}, {-6, -6}, {-1, -1}, 0, 0};
+  return at;
+}
+
+static void put(FILE *map, const char *game, double x, double y) {
+  if (map != NULL) {
+    fprintf(map, "PlaceUnit\t\t\t\t(%s,\t\t%.1f,\t%.1f,\t\t180)\r\n", game, x, y);
+  }
+}
+
+/* Aldeanos trabajando alrededor del capitolio: un anillo pegado y luego
+   huecos entre los edificios. */
+static void civil_spot(int k, double *x, double *y) {
+  const double pi = 3.14159265358979;
+  double radius, angle;
+  if (k < 12) {
+    radius = 3.5;
+    angle = k * 30.0;
+  } else if (k < 20) {
+    radius = 8.5;
+    angle = 22.5 + (k - 12) * 45.0;
+  } else {
+    static const double far[] = {22.5, 157.5, 202.5, 337.5};
+    radius = 13.0;
+    angle = far[k - 20];
+  }
+  *x = radius * cos(angle * pi / 180.0);
+  *y = radius * sin(angle * pi / 180.0);
+}
+
+/* Pone una unidad en su puesto segun lo que es. Devuelve 0 si ya no cabe. */
+static int place_unit(FILE *map, Cursor *at, const char *game) {
+  int role = unit_role(game);
+  double x, y;
+  int gate;
+  if (role == ROLE_CIVIL) {
+    if (at->civil >= CIVIL_SPOTS) return 0;
+    civil_spot(at->civil++, &x, &y);
+    put(map, game, x, y);
+    return 1;
+  }
+  if (role == ROLE_HERO) {
+    /* entre la infanteria y la caballeria, uno en cada puerta */
+    int k = at->heroes++;
+    gate = k % 2;
+    y = FRONT_ROW - (k / 4) * ROW_GAP;
+    if (y < LAST_ROW) return 0;
+    x = ((k / 2) % 2) ? 7.5 : -7.5;
+  } else if (role == ROLE_CAVALRY) {
+    /* en los flancos, a los dos lados de la infanteria */
+    gate = at->next++ % 2;
+    int n = at->cavalry[gate]++;
+    int m = n / 2;
+    y = FRONT_ROW - (m / 4) * ROW_GAP;
+    if (y < LAST_ROW) return 0;
+    x = (n % 2 ? 1 : -1) * (9 + m % 4);
+  } else {
+    /* infanteria al frente, despues arqueros y atras tanques y asedio; cada
+       tipo empieza su propia fila */
+    gate = at->next++ % 2;
+    double step = role == ROLE_HEAVY ? 1.5 : 1.0;
+    if ((at->lastRole[gate] != -1 && at->lastRole[gate] != role && at->rowX[gate] > -6) ||
+        at->rowX[gate] > 6.01) {
+      at->rowY[gate] -= ROW_GAP;
+      at->rowX[gate] = -6;
     }
+    if (at->rowY[gate] < LAST_ROW) return 0;
+    x = at->rowX[gate];
+    y = at->rowY[gate];
+    at->rowX[gate] += step;
+    at->lastRole[gate] = role;
+  }
+  put(map, game, x, gate == 0 ? y : -y);
+  return 1;
+}
+
+static int place_building(FILE *map, Cursor *at, const char *word) {
+  const double *spot;
+  int defensive = strcmp(word, "torre") == 0 || strcmp(word, "antiaerea") == 0;
+  if (defensive && at->defense < DEFENSE_SPOTS) {
+    spot = defense_spots[at->defense++];
+  } else if (at->building < BUILDING_SPOTS) {
+    spot = building_spots[at->building++];
+  } else {
     return 0;
+  }
+  put(map, game_building_name(word), spot[0], spot[1]);
+  return 1;
+}
+
+/* Acomoda las unidades y edificios de un grupo. Con map == NULL solo revisa
+   que todo quepa, sin escribir nada. */
+static int layout_group(FILE *map, const Group *group, Cursor *at) {
+  /* primero los aldeanos y heroes, despues el frente: infanteria, arqueros,
+     caballeria y al final tanques y asedio, sin importar el orden del programa */
+  for (int role = ROLE_CIVIL; role <= ROLE_HEAVY; role++)
+  for (int i = 0; i < group->unitCount; i++) {
+    const char *game = game_unit_name(group->units[i].word);
+    if (unit_role(game) != role) continue;
+    for (long k = 0; k < group->units[i].amount; k++) {
+      if (!place_unit(map, at, game)) {
+        fprintf(stderr, "DERROTA en la linea %d: ya no caben mas %s en la ciudad, hay demasiadas "
+                        "unidades de ese tipo de puesto\n", group->units[i].line, group->units[i].word);
+        return 0;
+      }
+    }
+  }
+  for (int i = 0; i < group->buildingCount; i++) {
+    for (long k = 0; k < group->buildings[i].amount; k++) {
+      if (!place_building(map, at, group->buildings[i].word)) {
+        fprintf(stderr, "DERROTA en la linea %d: ya no caben mas edificios en la ciudad (hay %d lugares "
+                        "y %d para torres)\n", group->buildings[i].line, BUILDING_SPOTS, DEFENSE_SPOTS);
+        return 0;
+      }
+    }
   }
   return 1;
 }
 
-static int count_buildings(const Group *group) {
-  int total = 0;
-  for (int i = 0; i < group->buildingCount; i++) total += group->buildings[i].amount;
-  return total;
+/* Acomoda un barrio en su esquina: edificios al fondo y la gente delante.
+   Con map == NULL solo revisa que quepa. */
+static int layout_outpost(FILE *map, const Outpost *outpost) {
+  double sx = outpost->direction->x, sy = outpost->direction->y;
+  const Group *group = &outpost->group;
+  int spot = 0, unit = 0;
+  for (int i = 0; i < group->buildingCount; i++) {
+    for (long k = 0; k < group->buildings[i].amount; k++) {
+      if (spot >= OUTPOST_SPOTS) {
+        fprintf(stderr, "DERROTA en la linea %d: en un barrio caben %d edificios\n",
+                group->buildings[i].line, OUTPOST_SPOTS);
+        return 0;
+      }
+      put(map, game_building_name(group->buildings[i].word), sx * outpost_spots[spot][0],
+          sy * outpost_spots[spot][1]);
+      spot++;
+    }
+  }
+  for (int role = ROLE_CIVIL; role <= ROLE_HEAVY; role++)
+  for (int i = 0; i < group->unitCount; i++) {
+    const char *game = game_unit_name(group->units[i].word);
+    if (unit_role(game) != role) continue;
+    for (long k = 0; k < group->units[i].amount; k++) {
+      if (unit >= OUTPOST_UNITS) {
+        fprintf(stderr, "DERROTA en la linea %d: en un barrio caben %d unidades\n",
+                group->units[i].line, OUTPOST_UNITS);
+        return 0;
+      }
+      put(map, game, sx * outpost_units[unit][0], sy * outpost_units[unit][1]);
+      unit++;
+    }
+  }
+  return 1;
 }
 
 static int check_limits(const Group *group) {
@@ -484,13 +708,28 @@ static int build_plan(const ASTNode *program, const SymbolTable *table, Plan *pl
     if (!add_items(plan, &plan->common, node->data.block.body, table)) return 0;
   }
   if (!check_limits(&plan->common)) return 0;
-  int normal = count_buildings(&plan->common);
-  if (!check_room(&plan->common, -3, 0)) return 0;
-  double ignored = 0;
-  double epochStart = units_reach(&plan->common, -3, &ignored);
+  Cursor city = new_cursor();
+  if (!layout_group(NULL, &plan->common, &city)) return 0;
+  if (!check_limits(&plan->outskirts)) return 0;
+  for (int i = 0; i < plan->outpostCount; i++) {
+    const Group *group = &plan->outposts[i].group;
+    if (!check_limits(group) || !layout_outpost(NULL, &plan->outposts[i])) return 0;
+    for (int u = 0; u < group->unitCount; u++) {
+      if (!is_hero(group->units[u].word)) continue;
+      for (int j = 0; j < plan->common.unitCount; j++) {
+        if (strcmp(plan->common.units[j].word, group->units[u].word) == 0) {
+          fprintf(stderr, "DERROTA en la linea %d: %s ya esta en el imperio (linea %d) y es un heroe, "
+                          "no puede estar tambien en el barrio\n",
+                  group->units[u].line, group->units[u].word, plan->common.units[j].line);
+          return 0;
+        }
+      }
+    }
+  }
   for (int e = 1; e <= 14; e++) {
     if (!check_limits(&plan->epoch[e])) return 0;
-    if (!check_room(&plan->epoch[e], epochStart, e)) return 0;
+    Cursor epochCity = city;
+    if (!layout_group(NULL, &plan->epoch[e], &epochCity)) return 0;
     for (int i = 0; i < plan->epoch[e].unitCount; i++) {
       const Kind *unit = &plan->epoch[e].units[i];
       if (!is_hero(unit->word)) continue;
@@ -508,18 +747,6 @@ static int build_plan(const ASTNode *program, const SymbolTable *table, Plan *pl
                       "otra en la epoca %d\n", plan->epoch[e].wallLine, plan->common.wallLine, e);
       return 0;
     }
-    int epochNormal = count_buildings(&plan->epoch[e]);
-    if (normal + epochNormal > BUILDING_SPOTS) {
-      fprintf(stderr, "DERROTA en la linea %d: en la epoca %d no caben mas de %d edificios alrededor del "
-                      "capitolio (pediste %d)\n", plan->epoch[e].line, e, BUILDING_SPOTS,
-              normal + epochNormal);
-      return 0;
-    }
-  }
-  if (normal > BUILDING_SPOTS) {
-    fprintf(stderr, "DERROTA: no caben mas de %d edificios alrededor del capitolio (pediste %d)\n",
-            BUILDING_SPOTS, normal);
-    return 0;
   }
   return 1;
 }
@@ -546,11 +773,6 @@ static int valid_file_name(const char *name) {
   return 1;
 }
 
-typedef struct {
-  double x;
-  int building;
-} Cursor;
-
 /* Muralla cuadrada alrededor del capitolio. El juego ignora el giro de las
    piezas, asi que van cada media casilla para que se vean unidas (probado en el
    juego). Arriba y abajo hay una puerta en el centro. */
@@ -574,30 +796,12 @@ static void write_wall(FILE *map, const char *word) {
   }
 }
 
-static Cursor write_group(FILE *map, const Group *group, Cursor at) {
-  double x = at.x;
-  for (int i = 0; i < group->unitCount; i++) {
-    const char *game = game_unit_name(group->units[i].word);
-    double step = strstr(game, "Citizen") ? 0.5 : 1.0;
-    for (long k = 0; k < group->units[i].amount; k++) {
-      if (k > 0 && k % UNITS_PER_COLUMN == 0) x -= 1.0;
-      fprintf(map, "PlaceUnit\t\t\t\t(%s,\t\t%.1f,\t%.1f,\t\t180)\r\n", game, x,
-              -3 + (k % UNITS_PER_COLUMN) * step);
-    }
-    if (group->units[i].amount > 0) x -= step + 0.5;
-  }
+static void write_group(FILE *map, const Group *group, Cursor at) {
+  layout_group(map, group, &at);
   for (int i = 0; i < group->treasureCount; i++) {
     const char *game = game_resource_name(group->treasures[i].word);
     for (long k = 0; k < group->treasures[i].amount; k++) {
       fprintf(map, "PlaceResourceInRing (%s, 6, 8)\r\n", game);
-    }
-  }
-  for (int i = 0; i < group->buildingCount; i++) {
-    const char *game = game_building_name(group->buildings[i].word);
-    for (long k = 0; k < group->buildings[i].amount; k++) {
-      const double *spot = building_spots[at.building++];
-      fprintf(map, "PlaceUnit\t\t\t\t(%s,\t\t%.1f,\t%.1f,\t\t180)\r\n", game, spot[0],
-              spot[1]);
     }
   }
   if (group->wall != NULL) write_wall(map, group->wall);
@@ -607,8 +811,6 @@ static Cursor write_group(FILE *map, const Group *group, Cursor at) {
       fprintf(map, "PlaceWorldUnitInRing (%s, %s)\r\n", a->game, a->wild ? "14, 18" : "9, 12");
     }
   }
-  at.x = x;
-  return at;
 }
 
 /* Si la linea del mapa base empieza con una de las palabras del ajuste,
@@ -671,8 +873,29 @@ static int write_map(const Plan *plan, const char *source_path, const char *fold
           file ? file + 1 : source_path);
   fprintf(map, "// Mundo \"%s\": terreno %s, tamano %s\r\n\r\n", plan->name, plan->terrain,
           plan->size);
-  Cursor start = {-3, 0};
-  Cursor after = write_group(map, &plan->common, start);
+  Cursor after = new_cursor();
+  layout_group(NULL, &plan->common, &after);
+  write_group(map, &plan->common, new_cursor());
+  for (int i = 0; i < plan->outpostCount; i++) {
+    fprintf(map, "\r\n// Barrio %s\r\n", plan->outposts[i].direction->word);
+    layout_outpost(map, &plan->outposts[i]);
+  }
+  if (plan->outskirts.used) {
+    /* lejos, como hacen los mapas del juego con el oro (35-40) y los tigres (33-35) */
+    fprintf(map, "\r\n// Afueras\r\n");
+    for (int i = 0; i < plan->outskirts.treasureCount; i++) {
+      for (long k = 0; k < plan->outskirts.treasures[i].amount; k++) {
+        fprintf(map, "PlaceResourceInRing (%s, 25, 40)\r\n",
+                game_resource_name(plan->outskirts.treasures[i].word));
+      }
+    }
+    for (int i = 0; i < plan->outskirts.animalCount; i++) {
+      for (long k = 0; k < plan->outskirts.animals[i].amount; k++) {
+        fprintf(map, "PlaceWorldUnitInRing (%s, 25, 40)\r\n",
+                game_animal_name(plan->outskirts.animals[i].word));
+      }
+    }
+  }
   int first = 1;
   for (int e = 14; e >= 1; e--) {
     if (!plan->epoch[e].used) continue;
@@ -685,7 +908,7 @@ static int write_map(const Plan *plan, const char *source_path, const char *fold
   return 1;
 }
 
-static void print_group(const Group *group) {
+static void print_group(const Group *group, const char *where) {
   if (group->unitCount == 0 && group->treasureCount == 0 && group->animalCount == 0 &&
       group->buildingCount == 0 && group->wall == NULL) {
     printf("    (nada extra)\n");
@@ -704,7 +927,7 @@ static void print_group(const Group *group) {
   }
   for (int i = 0; i < group->animalCount; i++) {
     const Animal *a = find_animal(group->animals[i].word);
-    printf("    %ld %s cerca (%s)\n", group->animals[i].amount, a->word,
+    printf("    %ld %s %s (%s)\n", group->animals[i].amount, a->word, where,
            a->wild ? "salvaje, ataca" : "para cazar");
   }
 }
@@ -728,11 +951,20 @@ int generate_map(const ASTNode *program, const SymbolTable *table, const char *s
   if (plan.forests) printf(", bosques %s", plan.forests);
   printf("\n  Tamano:     escoger %s en el menu de la partida\n", game_size_name(plan.size));
   printf("  Cada jugador empieza con lo normal del mapa, y ademas:\n");
-  print_group(&plan.common);
+  print_group(&plan.common, "cerca");
+  for (int i = 0; i < plan.outpostCount; i++) {
+    printf("  Barrio %s (esquina de la ciudad, dentro de la muralla):\n",
+           plan.outposts[i].direction->word);
+    print_group(&plan.outposts[i].group, "cerca");
+  }
+  if (plan.outskirts.used) {
+    printf("  Afueras (entre 25 y 40 casillas, fuera de la ciudad):\n");
+    print_group(&plan.outskirts, "lejos");
+  }
   for (int e = 1; e <= 14; e++) {
     if (!plan.epoch[e].used) continue;
     printf("  Si la partida empieza en la epoca %d (%s), tambien:\n", e, epoch_names[e]);
-    print_group(&plan.epoch[e]);
+    print_group(&plan.epoch[e], "cerca");
   }
   if (plan.merged > 0) {
     printf("  Optimizacion: se juntaron %d instruccion(es) repetida(s)\n", plan.merged);

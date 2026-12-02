@@ -400,6 +400,10 @@ static void save_item_value(const ASTNode *item, const RuntimeValue *value) {
 static int execute_items(const ASTNode *item, RuntimeVariable *variables) {
   for (; item != NULL; item = item->next) {
     RuntimeValue value;
+    if (item->type == OUTPOST_BLOCK || item->type == OUTSKIRTS_BLOCK) {
+      if (!execute_items(item->data.block.body, variables)) return 0;
+      continue;
+    }
     if (item->type == EPOCH_BLOCK) {
       const ASTNode *epoch = item->data.epochBlock.epoch;
       if (!evaluate(epoch, variables, &value) || !fits(TYPE_EPOCA, &value, epoch->line, "en epoca")) {

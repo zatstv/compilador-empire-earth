@@ -159,7 +159,9 @@ static void optimize_statement(ASTNode *node) {
   case ARRAY_METHOD_CALL: fold_expression(node); break;
   case FUNCTION_DECL: optimize_list(&node->data.functionDeclaration.body); break;
   case WORLD_DECL:
-  case EMPIRE_DECL: optimize_list(&node->data.block.body); break;
+  case EMPIRE_DECL:
+  case OUTPOST_BLOCK:
+  case OUTSKIRTS_BLOCK: optimize_list(&node->data.block.body); break;
   case EPOCH_BLOCK:
     fold_expression(node->data.epochBlock.epoch);
     optimize_list(&node->data.epochBlock.body);

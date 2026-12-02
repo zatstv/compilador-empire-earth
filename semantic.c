@@ -534,6 +534,63 @@ static void check_epoch_block(ASTNode *node, SymbolTable *table) {
   table->scopeName = outer_scope;
 }
 
+static void check_outpost_block(ASTNode *node, SymbolTable *table) {
+  const char *direction = node->data.block.identifier;
+  if (game_outpost_name(direction) == NULL) {
+    const char *closest = closest_word(valid_words("barrio"), direction);
+    if (closest != NULL) {
+      defeat(node->line, "'%s' no es una esquina de la ciudad, quisiste decir '%s'?", direction, closest);
+    } else {
+      defeat(node->line, "'%s' no es una esquina de la ciudad (se puede: %s)", direction,
+             valid_words("barrio"));
+    }
+  }
+  Symbol *symbol = symbol_table_insert(table, "barrio", TYPE_UNKNOWN, SYMBOL_SETTING, node->line);
+  if (symbol == NULL) {
+    defeat(node->line, "no hay memoria para el barrio");
+    return;
+  }
+  symbol->item = node;
+  symbol->visible = 0;
+  symbol->value.strValue = string_copy(direction);
+  symbol->hasValue = 1;
+
+  const char *outer_scope = table->scopeName;
+  symbol_table_enter_scope(table, "barrio");
+  for (ASTNode *item = node->data.block.body; item != NULL; item = item->next) {
+    if (item->type != POPULATE_STMT && item->type != BUILD_STMT) {
+      defeat(item->line, "en un barrio solo se puede poblar y construir");
+    }
+    check_world_item(item, table);
+  }
+  symbol_table_exit_scope(table);
+  table->scopeName = outer_scope;
+}
+
+static void check_outskirts_block(ASTNode *node, SymbolTable *table) {
+  Symbol *symbol = symbol_table_insert(table, "afueras", TYPE_UNKNOWN, SYMBOL_SETTING, node->line);
+  if (symbol == NULL) {
+    defeat(node->line, "no hay memoria para las afueras");
+    return;
+  }
+  symbol->item = node;
+  symbol->visible = 0;
+  symbol->value.strValue = string_copy("lejos");
+  symbol->hasValue = 1;
+
+  const char *outer_scope = table->scopeName;
+  symbol_table_enter_scope(table, "afueras");
+  for (ASTNode *item = node->data.block.body; item != NULL; item = item->next) {
+    if (item->type != TREASURE_STMT && item->type != ANIMAL_STMT) {
+      defeat(item->line, "en las afueras solo se puede poner tesoro y fieras (el juego no deja "
+                         "construir tan lejos del capitolio)");
+    }
+    check_world_item(item, table);
+  }
+  symbol_table_exit_scope(table);
+  table->scopeName = outer_scope;
+}
+
 static void check_block(ASTNode *node, SymbolTable *table) {
   const BlockDeclaration *block = &node->data.block;
   const Symbol *existing = symbol_table_lookup_current(table, block->identifier);
@@ -551,6 +608,10 @@ static void check_block(ASTNode *node, SymbolTable *table) {
   for (ASTNode *item = block->body; item != NULL; item = item->next) {
     if (item->type == EPOCH_BLOCK) {
       check_epoch_block(item, table);
+    } else if (item->type == OUTPOST_BLOCK) {
+      check_outpost_block(item, table);
+    } else if (item->type == OUTSKIRTS_BLOCK) {
+      check_outskirts_block(item, table);
     } else {
       check_world_item(item, table);
     }

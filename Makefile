@@ -4,7 +4,7 @@ BISON     := bison
 
 BUILD_DIR := build
 CFLAGS    := -Wall -Wextra -std=gnu11 -O2 -I. -I$(BUILD_DIR)
-LDFLAGS   :=
+LDFLAGS   := -lm
 
 TARGET    := compiler
 HEADERS   := ast.h symbol_table.h semantic.h runtime.h string_utils.h codegen.h optimizer.h
