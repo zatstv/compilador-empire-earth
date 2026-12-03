@@ -1,0 +1,9 @@
+fundar_ciudad
+    mundo "Dos Napoleones" { terreno pradera; }
+    imperio todos {
+        poblar napoleon 1;
+        en epoca 9 {
+            poblar napoleon 1;
+        }
+    }
+victoria

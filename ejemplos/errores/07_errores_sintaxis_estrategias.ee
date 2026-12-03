@@ -1,0 +1,14 @@
+fundar_ciudad
+    reclutar recurso oro <- 10;
+
+    estrategia doble(recurso x) recurso {
+        tributo x * 2;
+    }
+
+    estrategia triple(recurso x): recurso {
+        tributo x * 3;
+    }
+
+    oro <- triple(oro;
+    tributo oro;
+victoria

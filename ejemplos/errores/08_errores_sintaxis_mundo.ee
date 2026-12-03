@@ -1,0 +1,22 @@
+fundar_ciudad
+    reclutar recurso base <- 5;
+    poblar ciudadano 3;
+
+    mundo "Prueba" {
+        tamano grande;
+        poblar soldado 2;
+        agua 10
+        terreno nieve;
+    }
+
+    imperio hugo {
+        tesoro oro 3;
+        tamano chico;
+        tributo 4;
+    }
+
+    reclutar recurso mundo;
+
+    imperio rival {
+        poblar ciudadano 1;
+victoria

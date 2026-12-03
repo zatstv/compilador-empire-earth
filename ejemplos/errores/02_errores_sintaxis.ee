@@ -1,0 +1,9 @@
+fundar_ciudad
+    reclutar recurso oro
+    reclutar recurso hierro;
+    reclutar plata;
+    recurso cobre;
+    oro = 300;
+    reclutar recurso victoria;
+    oro <- 300;
+victoria

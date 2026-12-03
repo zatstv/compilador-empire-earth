@@ -1,0 +1,5 @@
+fundar_ciudad
+    reclutar recurso[] almacen <- [100, 250];
+    reclutar recurso oro;
+    oro <- almacen[almacen.largo()];
+victoria

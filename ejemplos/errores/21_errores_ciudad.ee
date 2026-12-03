@@ -1,0 +1,10 @@
+fundar_ciudad
+    mundo "Ciudad Mal" {
+        terreno pradera;
+        clima lluvia;
+    }
+    imperio todos {
+        construir castillo 1;
+        fieras dragon 2;
+    }
+victoria

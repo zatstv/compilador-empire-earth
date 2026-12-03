@@ -1,0 +1,14 @@
+fundar_ciudad
+    reclutar recurso base <- 2;
+
+    imperio hugo {
+        poblar ciudadano nadie;
+        tesoro oro "mucho";
+    }
+
+    imperio hugo {
+        tesoro oro hugo;
+    }
+
+    hugo <- 3;
+victoria

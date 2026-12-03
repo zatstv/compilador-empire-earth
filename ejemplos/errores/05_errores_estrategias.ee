@@ -1,0 +1,27 @@
+fundar_ciudad
+    reclutar recurso oro <- 10;
+    reclutar heroe lider <- "Atila";
+
+    estrategia doble(recurso x): recurso {
+        tributo x * 2;
+    }
+
+    estrategia saludar(heroe nombre): nada {
+        tributo nombre;
+    }
+
+    estrategia olvidada(recurso x): recurso {
+        reclutar recurso y <- x;
+    }
+
+    estrategia repetida(recurso x, recurso x): nada {
+    }
+
+    oro <- doble(oro, 5);
+    oro <- doble(lider);
+    oro <- saludar(lider);
+    oro <- atacar(oro);
+    oro <- lider + 1;
+    doble <- 5;
+    oro <- x;
+victoria

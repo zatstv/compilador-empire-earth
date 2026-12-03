@@ -1,0 +1,6 @@
+fundar_ciudad
+    reclutar recurso oro <- 1;
+    mientras (oro > 0) {
+        oro <- oro + 1;
+    }
+victoria

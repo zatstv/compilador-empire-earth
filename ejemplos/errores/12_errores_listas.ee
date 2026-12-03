@@ -1,0 +1,18 @@
+fundar_ciudad
+    reclutar recurso[] almacen <- [100, "oro", 75];
+    reclutar epoca[] eras <- [1, 20];
+    reclutar heroe[] heroes <- ["Ana"];
+    reclutar recurso oro <- [5];
+    reclutar heroe lider;
+    almacen <- heroes;
+    almacen.agregar("madera");
+    almacen.agregar();
+    almacen.poner(5);
+    oro <- almacen.largo(3);
+    oro <- almacen["1"];
+    oro <- lider[0];
+    lider <- almacen.quitar();
+    oro <- almacen.agregar(1);
+    si (almacen == almacen) { oro <- 1; }
+    tropas.agregar(1);
+victoria

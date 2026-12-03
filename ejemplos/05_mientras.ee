@@ -1,0 +1,47 @@
+fundar_ciudad
+    reclutar recurso oro <- 0;
+    reclutar epoca era <- 1;
+    reclutar moral animo <- 0;
+    reclutar recurso[] cosechas <- [50, 80, 120, 40];
+    reclutar recurso i <- 0;
+    reclutar recurso total <- 0;
+
+    estrategia sumar_hasta(recurso n): recurso {
+        reclutar recurso suma <- 0;
+        reclutar recurso k <- 1;
+        mientras (k <= n) {
+            suma <- suma + k;
+            k <- k + 1;
+        }
+        tributo suma;
+    }
+
+    estrategia primera_grande(recurso[] lista, recurso limite): recurso {
+        reclutar recurso j <- 0;
+        mientras (j < lista.largo()) {
+            si (lista[j] > limite) {
+                tributo lista[j];
+            }
+            j <- j + 1;
+        }
+        tributo 0;
+    }
+
+    mientras (era < 14) {
+        era <- era + 1;
+        oro <- oro + 100;
+    }
+
+    mientras (i < cosechas.largo()) {
+        total <- total + cosechas[i];
+        i <- i + 1;
+    }
+
+    mientras (animo < 5) {
+        reclutar moral paso <- 1;
+        animo <- animo + paso;
+    }
+
+    oro <- oro + sumar_hasta(10);
+    total <- primera_grande(cosechas, 100);
+victoria

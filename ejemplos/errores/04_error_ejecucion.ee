@@ -1,0 +1,6 @@
+fundar_ciudad
+    reclutar recurso oro;
+    reclutar epoca era <- 3;
+
+    era <- oro;
+victoria

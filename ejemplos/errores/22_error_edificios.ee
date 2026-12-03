@@ -1,0 +1,7 @@
+fundar_ciudad
+    reclutar recurso cuantos <- 3;
+    mundo "Demasiadas Casas" { terreno pradera; }
+    imperio todos {
+        construir casa cuantos * 4;
+    }
+victoria

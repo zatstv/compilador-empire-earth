@@ -1,0 +1,12 @@
+fundar_ciudad
+    reclutar recurso base <- 2;
+
+    mundo "Prueba" {
+        terreno pradera;
+    }
+
+    imperio todos {
+        poblar ciudadano base;
+        poblar garrotero base - 5;
+    }
+victoria

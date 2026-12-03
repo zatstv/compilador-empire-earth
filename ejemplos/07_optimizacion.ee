@@ -1,0 +1,41 @@
+fundar_ciudad
+    reclutar recurso oro <- (2 + 3) * 10;
+    reclutar epoca era <- 14 - 2;
+    reclutar heroe lider <- "Ana";
+    reclutar aliado vecino <- 5 > 3;
+    reclutar recurso cero <- 0;
+    reclutar recurso[] lista <- [1 + 1, 2 * 3];
+
+    estrategia doble(recurso x): recurso {
+        tributo x * (1 + 1);
+    }
+
+    si (10 < 4) {
+        oro <- 1;
+    }
+    si ("Ana" == "Ana") {
+        oro <- oro + 100 / 4;
+    } sino {
+        oro <- 0;
+    }
+    si (paz == guerra) {
+        oro <- 2;
+    } sino {
+        reclutar recurso extra <- 7 - 7;
+        oro <- oro + extra;
+    }
+    mientras (1 > 2) {
+        oro <- oro + 1;
+    }
+
+    mundo "Mapa Optimizado" {
+        terreno pradera;
+        agua 10 / 5;
+    }
+    imperio todos {
+        poblar ciudadano doble(2 + 3);
+        en epoca 7 * 2 {
+            poblar zeus 1 + 1;
+        }
+    }
+victoria

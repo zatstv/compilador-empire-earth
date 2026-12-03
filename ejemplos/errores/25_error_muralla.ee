@@ -1,0 +1,12 @@
+fundar_ciudad
+    mundo "Muralla Mal" { terreno pradera; }
+    imperio todos {
+        muralla medieval;
+        en epoca 14 {
+            muralla digital;
+        }
+        en epoca 9 {
+            muralla imperial;
+        }
+    }
+victoria

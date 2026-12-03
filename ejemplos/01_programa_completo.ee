@@ -1,0 +1,24 @@
+# ciudad de prueba
+fundar_ciudad
+    reclutar recurso comida, madera, oro, piedra;
+    reclutar recurso aldeanos <- 25;
+    reclutar epoca era <- 1;
+    reclutar epoca era_siguiente;
+    reclutar moral animo;
+    reclutar recurso casas <- 3;
+    reclutar heroe lider <- "Alejandro";
+    reclutar heroe consejero;
+    reclutar aliado vecino_norte;
+    reclutar aliado vecino_sur <- paz;
+
+    comida <- 200;
+    madera <- 150;
+    piedra <- 75;
+    oro    <- comida;
+    era_siguiente <- 2;
+    era <- era_siguiente;
+    animo <- casas;
+    consejero <- lider;
+    vecino_norte <- guerra;
+    vecino_sur <- vecino_norte;
+victoria

@@ -1,0 +1,15 @@
+fundar_ciudad
+    reclutar recurso oro, hierro;
+    reclutar epoca era <- 15;
+    reclutar heroe lider <- 5;
+    reclutar aliado vecino;
+    reclutar recurso oro;
+    reclutar moral animo <- "alto";
+
+    oro <- "mucho";
+    piedra <- 100;
+    vecino <- 1;
+    hierro <- lider;
+    era <- 2.5;
+    animo <- 7;
+victoria

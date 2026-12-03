@@ -1,0 +1,41 @@
+fundar_ciudad
+    reclutar recurso oro <- 300;
+    reclutar epoca era <- 5;
+    reclutar heroe lider <- "Alejandro";
+    reclutar aliado vecino <- guerra;
+    reclutar moral animo;
+
+    estrategia mayor(recurso a, recurso b): recurso {
+        si (a > b) {
+            tributo a;
+        } sino {
+            tributo b;
+        }
+    }
+
+    estrategia avanzar(epoca actual): epoca {
+        si (actual < 14) {
+            tributo actual + 1;
+        }
+        tributo actual;
+    }
+
+    si (oro >= 200) {
+        reclutar recurso extra <- oro - 200;
+        oro <- oro + extra;
+        animo <- 5;
+    } sino {
+        animo <- 1;
+    }
+
+    si (lider == "Alejandro") {
+        vecino <- paz;
+    }
+
+    si (vecino != guerra) {
+        era <- avanzar(era);
+    }
+
+    oro <- mayor(oro, 1000);
+    era <- avanzar(14);
+victoria

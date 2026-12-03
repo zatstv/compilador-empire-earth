@@ -1,0 +1,12 @@
+fundar_ciudad
+    mundo "Nombres Mal" {
+        terreno praderas;
+        relieve montanosso;
+        bosques mucho;
+    }
+    imperio todos {
+        poblar cabalero 3;
+        construir cuartell 1;
+        fieras tigres 2;
+    }
+victoria

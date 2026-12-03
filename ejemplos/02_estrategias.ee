@@ -1,0 +1,24 @@
+fundar_ciudad
+    reclutar recurso comida <- 200;
+    reclutar recurso madera <- 150;
+    reclutar epoca era <- 1;
+    reclutar heroe lider;
+
+    estrategia juntar(recurso a, recurso b): recurso {
+        reclutar recurso total <- a + b;
+        tributo total;
+    }
+
+    estrategia avanzar(epoca actual): epoca {
+        tributo actual + 1;
+    }
+
+    estrategia coronar(heroe nombre): nada {
+        lider <- nombre;
+    }
+
+    reclutar recurso almacen <- juntar(comida, madera) * 2;
+    era <- avanzar(era);
+    era <- avanzar(avanzar(era));
+    coronar("Alejandro");
+victoria

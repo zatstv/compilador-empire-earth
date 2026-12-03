@@ -1,0 +1,7 @@
+fundar_ciudad
+    reclutar recurso oro;
+    reclutar recurso 2ciudad;
+    reclutar recurso cañones;
+    reclutar heroe lider <- "Alejandro
+    oro @ 5;
+victoria

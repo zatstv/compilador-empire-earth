@@ -1,0 +1,6 @@
+fundar_ciudad
+    mundo "Mal" { terreno pradera; }
+    imperio todos {
+        en recurso 3 { poblar zeus 1; }
+    }
+victoria

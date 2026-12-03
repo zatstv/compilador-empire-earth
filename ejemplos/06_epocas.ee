@@ -1,0 +1,27 @@
+fundar_ciudad
+    reclutar epoca ultima <- 14;
+    reclutar recurso tropa <- 2;
+
+    mundo "Guerra de Epocas" {
+        tamano pequeno;
+        terreno continente;
+    }
+
+    imperio todos {
+        poblar ciudadano 5;
+        en epoca ultima {
+            poblar zeus tropa;
+        }
+        en epoca 12 {
+            poblar tanque tropa + 1;
+            tesoro oro 2;
+        }
+        en epoca 1 {
+            poblar garrotero 6;
+            tesoro bayas 3;
+        }
+        en epoca ultima {
+            tesoro hierro 2;
+        }
+    }
+victoria

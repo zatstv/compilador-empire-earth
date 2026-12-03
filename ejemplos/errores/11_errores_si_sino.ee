@@ -1,0 +1,11 @@
+fundar_ciudad
+    reclutar recurso oro <- 10;
+    reclutar heroe lider <- "Ana";
+    reclutar aliado vecino;
+    si (oro) { oro <- 1; }
+    si (oro == lider) { oro <- 2; }
+    si (lider > "B") { oro <- 3; }
+    si (oro > 5) { reclutar recurso x <- 1; }
+    oro <- x;
+    si (vecino == paz) { tributo 5; }
+victoria

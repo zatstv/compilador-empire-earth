@@ -1,0 +1,9 @@
+fundar_ciudad
+    reclutar recurso oro <- 10;
+    reclutar heroe lider <- "Ana";
+    mientras (oro) { oro <- oro - 1; }
+    mientras (lider < "B") { oro <- 3; }
+    mientras (oro > 5) { reclutar recurso x <- 1; oro <- oro - 1; }
+    oro <- x;
+    mientras (oro == 0) { tributo 5; }
+victoria

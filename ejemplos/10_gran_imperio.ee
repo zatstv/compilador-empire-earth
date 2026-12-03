@@ -1,0 +1,211 @@
+fundar_ciudad
+    reclutar recurso base <- 5;
+    reclutar recurso oleadas <- 0;
+    reclutar recurso tropas <- 0;
+    reclutar epoca final <- 14;
+    reclutar aliado vecino <- guerra;
+    reclutar recurso[] torres <- [1, 1, 1, 1, 1, 1, 1, 1, 1];
+
+    estrategia ejercito(recurso n, epoca e): recurso {
+        si (e > 10) {
+            tributo n;
+        } sino {
+            tributo n * 2;
+        }
+    }
+
+    mientras (oleadas < 3) {
+        tropas <- tropas + base;
+        oleadas <- oleadas + 1;
+    }
+
+    si (vecino == guerra) {
+        torres.agregar(1);
+    }
+
+    mundo "Gran Imperio de Hugo" {
+        tamano gigante;
+        terreno pradera;
+        clima pasto;
+        relieve normal;
+        bosques normal;
+        agua 0;
+    }
+
+    imperio todos {
+        poblar ciudadano 10;
+        poblar ciudadana 5;
+        poblar sacerdote 2;
+        tesoro oro 3;
+        tesoro piedra 2;
+        tesoro hierro 2;
+        construir casa 5;
+        construir granero 1;
+        construir granja 2;
+        construir templo 1;
+        construir torre torres.largo();
+        fieras venado 4;
+        fieras caballo 3;
+        fieras tigre 2;
+
+        barrio noreste {
+            construir granja 2;
+            poblar ciudadano base + 3;
+        }
+        barrio noroeste {
+            construir aldea 1;
+            construir granero 1;
+            poblar ciudadana base + 3;
+            poblar sacerdote 2;
+        }
+        barrio sureste {
+            construir casa 2;
+            poblar ciudadano base;
+        }
+        barrio suroeste {
+            construir granja 1;
+            construir casa 1;
+            poblar ciudadana base;
+        }
+
+        afueras {
+            tesoro oro 4;
+            tesoro hierro 3;
+            tesoro piedra 3;
+            fieras elefante 4;
+            fieras caballo 4;
+            fieras tigre 3;
+        }
+
+        en epoca 1 {
+            poblar garrotero tropas;
+            poblar lanzapiedras ejercito(base, 1);
+            tesoro bayas 3;
+        }
+        en epoca 2 {
+            poblar garrotero ejercito(base, 2);
+            poblar lancero ejercito(base, 2);
+            poblar hondero tropas;
+            construir cuartel 1;
+        }
+        en epoca 3 {
+            muralla cobre;
+            poblar gilgamesh 1;
+            poblar sargon 1;
+            poblar lancero ejercito(base, 3);
+            poblar macero ejercito(base, 3);
+            poblar arquero ejercito(base, 3);
+            construir cuartel 1;
+            construir arqueria 1;
+        }
+        en epoca 4 {
+            muralla bronce;
+            poblar alejandro 1;
+            poblar anibal 1;
+            poblar falange tropas;
+            poblar arquero ejercito(base, 4);
+            poblar jinete base;
+            construir cuartel 1;
+            construir establo 1;
+        }
+        en epoca 5 {
+            muralla bronce;
+            poblar cesar 1;
+            poblar carlomagno 1;
+            poblar barbaro ejercito(base, 5);
+            poblar vikingo ejercito(base, 5);
+            poblar catafracto base;
+            construir cuartel 1;
+            construir establo 1;
+        }
+        en epoca 6 {
+            muralla medieval;
+            poblar ricardo 1;
+            poblar caballero ejercito(base, 6);
+            poblar ballestero tropas;
+            poblar piquero ejercito(base, 6);
+            poblar ariete 2;
+            construir cuartel 1;
+            construir establo 1;
+            construir arqueria 1;
+            construir asedio 1;
+        }
+        en epoca 7 {
+            muralla medieval;
+            poblar enrique 1;
+            poblar isabel 1;
+            poblar alabardero ejercito(base, 7);
+            poblar arquero_largo ejercito(base, 7);
+            poblar caballero base;
+            construir universidad 1;
+            construir cuartel 1;
+        }
+        en epoca 8 {
+            muralla imperial;
+            poblar isabel_i 1;
+            poblar cromwell 1;
+            poblar mosquetero tropas;
+            poblar alabardero base;
+            construir fortaleza 1;
+            construir universidad 1;
+        }
+        en epoca 9 {
+            muralla imperial;
+            poblar napoleon 1;
+            poblar bismarck 1;
+            poblar granadero ejercito(base, 9);
+            poblar mosquetero tropas;
+            construir fortaleza 1;
+            construir cuartel 1;
+        }
+        en epoca 10 {
+            muralla atomica;
+            poblar ametrallador ejercito(base, 10);
+            poblar francotirador base;
+            poblar granadero base;
+            construir cuartel 1;
+            construir hospital 1;
+        }
+        en epoca 11 {
+            muralla atomica;
+            poblar rommel 1;
+            poblar sherman ejercito(base, 11);
+            poblar panzer base;
+            poblar bazuca tropas;
+            poblar lanzallamas base;
+            construir fabrica_tanques 1;
+            construir antiaerea 2;
+        }
+        en epoca 12 {
+            muralla atomica;
+            poblar tanque ejercito(base, 12);
+            poblar leopard base;
+            poblar marine tropas;
+            construir fabrica_tanques 1;
+            construir antiaerea 2;
+            construir hospital 1;
+        }
+        en epoca 13 {
+            muralla digital;
+            poblar molotov 1;
+            poblar gladiador base;
+            poblar centinela tropas;
+            poblar apolo 3;
+            poblar ares 3;
+            construir fabrica_cyber 1;
+            construir hospital 1;
+        }
+        en epoca final {
+            muralla digital;
+            poblar zeus ejercito(base, final);
+            poblar minotauro 3;
+            poblar hades 3;
+            poblar poseidon 3;
+            poblar guardian tropas;
+            poblar centurion base;
+            construir fabrica_cyber 1;
+            construir universidad 1;
+            construir hospital 1;
+        }
+    }
+victoria

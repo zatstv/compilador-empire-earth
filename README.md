@@ -251,6 +251,30 @@ Antes de dejar cada palabra en el lenguaje la probé en el juego con mapas de pr
 | Tamaño del mapa | Se escoge en el menú, el archivo no lo puede cambiar |
 | Algo distinto para cada jugador | No se puede: el mapa le da lo mismo a todos |
 
+## Ejemplos
+
+En `ejemplos/` están los 10 ejemplos de lo que se puede hacer con el lenguaje, de lo más simple a lo más completo:
+
+| # | Ejemplo | Qué muestra |
+|---|---|---|
+| 1 | `01_programa_completo.ee` | Reclutar unidades de todos los tipos, operaciones y comentarios |
+| 2 | `02_estrategias.ee` | Estrategias con parámetros y `tributo` |
+| 3 | `03_si_sino.ee` | Decisiones con `si` y `sino` |
+| 4 | `04_listas.ee` | Listas: agregar, quitar, posiciones y largo |
+| 5 | `05_mientras.ee` | Ciclos con `mientras` |
+| 6 | `06_epocas.ee` | Un mapa que cambia según la época |
+| 7 | `07_optimizacion.ee` | Lo que el compilador simplifica antes de generar el mapa |
+| 8 | `08_ciudad_completa.ee` | Una ciudad con edificios, unidades y recursos |
+| 9 | `09_reino_de_heroes.ee` | Héroes de cada época y muralla |
+| 10 | `10_gran_imperio.ee` | Todo junto: ciudad en defensa, barrios, afueras y las 14 épocas (mapa Gigante) |
+
+En `ejemplos/errores/` están los programas con errores a propósito, para ver cómo responde el compilador en cada etapa.
+
+```
+./compiler ejemplos/10_gran_imperio.ee
+./compiler ejemplos/errores/01_errores_lexicos.ee
+```
+
 ## Errores
 
 Si algo está mal el compilador muestra `DERROTA en la linea N:` y qué fue lo que pasó. Si todo sale bien muestra `VICTORIA`. Los errores de léxico y sintaxis paran todo; los semánticos se juntan para verlos todos de una vez.

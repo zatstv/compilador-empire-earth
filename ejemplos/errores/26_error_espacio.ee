@@ -1,0 +1,11 @@
+fundar_ciudad
+    mundo "Sin Espacio" { terreno pradera; }
+    imperio todos {
+        poblar ciudadano 10;
+        en epoca 6 {
+            poblar piquero 50;
+            poblar ballestero 50;
+            poblar alabardero 50;
+        }
+    }
+victoria

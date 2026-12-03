@@ -1,0 +1,14 @@
+fundar_ciudad
+    reclutar recurso oro <- 10;
+
+    estrategia repartir(recurso cantidad, recurso personas): recurso {
+        tributo cantidad / personas;
+    }
+
+    estrategia gastar(recurso cantidad): recurso {
+        tributo oro - cantidad;
+    }
+
+    oro <- repartir(oro, 2);
+    oro <- gastar(50);
+victoria

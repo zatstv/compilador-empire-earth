@@ -1,0 +1,8 @@
+fundar_ciudad
+    reclutar heroe lider <- "Ana";
+    mundo "Mal" { terreno pradera; }
+    imperio todos {
+        en epoca lider { poblar zeus 1; }
+        en epoca 3 { poblar dragon 2; tesoro oro "mucho"; }
+    }
+victoria

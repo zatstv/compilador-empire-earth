@@ -1,0 +1,59 @@
+fundar_ciudad
+    reclutar recurso ejercito <- 3;
+
+    estrategia doble(recurso n): recurso {
+        tributo n * 2;
+    }
+
+    mundo "Reino de Heroes" {
+        tamano mediano;
+        terreno pradera;
+        clima nieve;
+        relieve montanoso;
+        bosques muchos;
+    }
+
+    imperio todos {
+        poblar ciudadano doble(ejercito);
+        construir casa 2;
+        construir templo 1;
+        construir torre 2;
+        fieras lobo 2;
+
+        en epoca 4 {
+            muralla bronce;
+            poblar alejandro 1;
+            poblar falange ejercito + 2;
+            poblar arquero ejercito;
+        }
+        en epoca 6 {
+            muralla medieval;
+            poblar ricardo 1;
+            poblar caballero ejercito;
+            poblar ballestero ejercito;
+            construir establo 1;
+        }
+        en epoca 9 {
+            muralla imperial;
+            poblar napoleon 1;
+            poblar granadero doble(ejercito);
+            poblar mosquetero ejercito;
+            construir fortaleza 1;
+        }
+        en epoca 11 {
+            muralla atomica;
+            poblar rommel 1;
+            poblar sherman ejercito;
+            poblar bazuca ejercito;
+            construir fabrica_tanques 1;
+        }
+        en epoca 14 {
+            muralla digital;
+            poblar molotov 1;
+            poblar zeus 2;
+            poblar minotauro 2;
+            poblar centinela ejercito;
+            construir fabrica_cyber 1;
+        }
+    }
+victoria

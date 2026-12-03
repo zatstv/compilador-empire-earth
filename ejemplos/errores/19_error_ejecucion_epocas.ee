@@ -1,0 +1,7 @@
+fundar_ciudad
+    reclutar recurso n <- 10;
+    mundo "Mal" { terreno pradera; }
+    imperio todos {
+        en epoca n + 5 { poblar zeus 1; }
+    }
+victoria

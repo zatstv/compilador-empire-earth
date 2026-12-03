@@ -1,0 +1,13 @@
+fundar_ciudad
+    mundo "Barrios Mal" { terreno pradera; }
+    imperio todos {
+        barrio norestee {
+            construir granja 1;
+            tesoro oro 2;
+        }
+        afueras {
+            construir torre 1;
+            fieras tigre 2;
+        }
+    }
+victoria
