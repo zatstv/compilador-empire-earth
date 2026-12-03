@@ -1,0 +1,43 @@
+fundar_ciudad
+    reclutar recurso[] jugadores <- [2, 4, 6, 8];
+    reclutar recurso i <- 0;
+    reclutar recurso total <- 0;
+    reclutar recurso por_mina <- 0;
+    reclutar recurso piedras <- 0;
+
+    estrategia promedio(recurso[] lista): recurso {
+        reclutar recurso suma <- 0;
+        reclutar recurso k <- 0;
+        mientras (k < lista.largo()) {
+            suma <- suma + lista[k];
+            k <- k + 1;
+        }
+        tributo suma / lista.largo();
+    }
+
+    mientras (i < jugadores.largo()) {
+        total <- total + jugadores[i];
+        i <- i + 1;
+    }
+    por_mina <- promedio(jugadores);
+
+    si (total > 15) {
+        piedras <- por_mina;
+    } sino {
+        piedras <- 1;
+    }
+
+    mundo "Mapa Calculado" {
+        tamano grande;
+        terreno continente;
+    }
+
+    imperio todos {
+        poblar ciudadano total / 2;
+        tesoro oro por_mina;
+        tesoro hierro por_mina - 2;
+        tesoro piedra piedras;
+        construir casa por_mina;
+        fieras venado jugadores.largo();
+    }
+victoria

@@ -1,0 +1,32 @@
+fundar_ciudad
+    reclutar recurso aldeanos <- 0;
+    reclutar recurso vuelta <- 0;
+
+    estrategia minas_extra(recurso n): recurso {
+        tributo n * 3;
+    }
+
+    mientras (vuelta < 5) {
+        aldeanos <- aldeanos + 3;
+        vuelta <- vuelta + 1;
+    }
+
+    mundo "Partida Rapida" {
+        tamano pequeno;
+        terreno pradera;
+        bosques muchos;
+    }
+
+    imperio todos {
+        poblar ciudadano aldeanos;
+        poblar ciudadana aldeanos / 3;
+        tesoro oro minas_extra(3);
+        tesoro hierro minas_extra(2);
+        tesoro piedra minas_extra(2);
+        tesoro bayas 5;
+        construir casa 6;
+        construir granero 2;
+        construir granja 4;
+        construir universidad 1;
+    }
+victoria

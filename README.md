@@ -253,25 +253,25 @@ Antes de dejar cada palabra en el lenguaje la probé en el juego con mapas de pr
 
 ## Ejemplos
 
-En `ejemplos/` están los 10 ejemplos de lo que se puede hacer con el lenguaje, de lo más simple a lo más completo:
+En `ejemplos/` están los 10 ejemplos de para qué sirve el lenguaje. Cada uno es un caso de uso y genera su mapa (menos el 9, que muestra cómo el compilador encuentra los errores antes de jugar):
 
-| # | Ejemplo | Qué muestra |
+| # | Ejemplo | Para qué sirve |
 |---|---|---|
-| 1 | `01_programa_completo.ee` | Reclutar unidades de todos los tipos, operaciones y comentarios |
-| 2 | `02_estrategias.ee` | Estrategias con parámetros y `tributo` |
-| 3 | `03_si_sino.ee` | Decisiones con `si` y `sino` |
-| 4 | `04_listas.ee` | Listas: agregar, quitar, posiciones y largo |
-| 5 | `05_mientras.ee` | Ciclos con `mientras` |
-| 6 | `06_epocas.ee` | Un mapa que cambia según la época |
-| 7 | `07_optimizacion.ee` | Lo que el compilador simplifica antes de generar el mapa |
-| 8 | `08_ciudad_completa.ee` | Una ciudad con edificios, unidades y recursos |
-| 9 | `09_reino_de_heroes.ee` | Héroes de cada época y muralla |
-| 10 | `10_gran_imperio.ee` | Todo junto: ciudad en defensa, barrios, afueras y las 14 épocas (mapa Gigante) |
+| 1 | `01_practica_defensa.ee` | Practicar aguantar ataques: muralla, torres y defensores desde el inicio |
+| 2 | `02_practica_ataque.ee` | Practicar atacar sin esperar: ejército y asedio listos |
+| 3 | `03_torneo_parejo.ee` | Un torneo o LAN donde todos empiezan igual |
+| 4 | `04_partida_rapida.ee` | Saltarse la parte lenta con más aldeanos y minas |
+| 5 | `05_mapa_por_epocas.ee` | Un solo mapa que da cosas distintas según la época |
+| 6 | `06_invierno_en_las_montanas.ee` | Un mapa temático: nieve, montañas y animales de frío |
+| 7 | `07_reino_de_heroes.ee` | Jugar con los héroes famosos y la muralla de cada época |
+| 8 | `08_mapa_calculado.ee` | Repartir los recursos con un programa (listas, ciclos y estrategias) |
+| 9 | `09_revisar_antes_de_jugar.ee` | Encontrar los errores de un mapa antes de abrir el juego |
+| 10 | `10_gran_imperio.ee` | Todo junto: ciudad en defensa, barrios, afueras y las 14 épocas |
 
 En `ejemplos/errores/` están los programas con errores a propósito, para ver cómo responde el compilador en cada etapa.
 
 ```
-./compiler ejemplos/10_gran_imperio.ee
+./compiler ejemplos/01_practica_defensa.ee
 ./compiler ejemplos/errores/01_errores_lexicos.ee
 ```
 

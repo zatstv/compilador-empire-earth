@@ -1,0 +1,28 @@
+fundar_ciudad
+    reclutar recurso minas <- 3;
+    reclutar aliado justo <- paz;
+
+    si (justo == paz) {
+        minas <- minas + 1;
+    }
+
+    mundo "Torneo Parejo" {
+        tamano mediano;
+        terreno torneo;
+        clima pasto;
+        relieve plano;
+        bosques normal;
+    }
+
+    imperio todos {
+        poblar ciudadano 6;
+        poblar ciudadana 6;
+        construir casa 2;
+        construir granero 1;
+        tesoro oro minas;
+        tesoro piedra minas;
+        tesoro hierro minas;
+        tesoro bayas 2;
+        fieras venado 4;
+    }
+victoria

@@ -6,7 +6,7 @@ fundar_ciudad
     }
 
     mundo "Reino de Heroes" {
-        tamano mediano;
+        tamano gigante;
         terreno pradera;
         clima nieve;
         relieve montanoso;

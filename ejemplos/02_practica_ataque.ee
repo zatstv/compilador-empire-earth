@@ -1,0 +1,28 @@
+fundar_ciudad
+    reclutar recurso infanteria <- 10;
+    reclutar recurso asedio <- 0;
+    reclutar recurso ronda <- 0;
+
+    mientras (ronda < 3) {
+        asedio <- asedio + 1;
+        ronda <- ronda + 1;
+    }
+
+    mundo "Practica de Ataque" {
+        tamano grande;
+        terreno continente;
+    }
+
+    imperio todos {
+        poblar ciudadano 5;
+        construir cuartel 1;
+        construir establo 1;
+        construir asedio 1;
+        poblar espadachin infanteria;
+        poblar alabardero infanteria / 2;
+        poblar caballero infanteria / 2;
+        poblar ariete asedio;
+        poblar torre_asedio asedio - 1;
+        poblar carlomagno 1;
+    }
+victoria

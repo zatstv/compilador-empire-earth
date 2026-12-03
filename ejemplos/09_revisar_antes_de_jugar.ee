@@ -1,0 +1,18 @@
+fundar_ciudad
+    reclutar recurso tropas <- 5;
+
+    mundo "Mapa con Errores" {
+        tamano mediano;
+        terreno pradera;
+    }
+
+    imperio todos {
+        poblar ciudadano 5;
+        poblar ballestro tropas;
+        fieras tigres 2;
+        poblar napoleon 1;
+        en epoca 15 {
+            poblar tanque tropas;
+        }
+    }
+victoria

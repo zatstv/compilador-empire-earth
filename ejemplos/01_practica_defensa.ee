@@ -1,0 +1,29 @@
+fundar_ciudad
+    reclutar recurso oleada <- 6;
+    reclutar recurso[] puertas <- [1, 1];
+
+    estrategia defensores(recurso n): recurso {
+        tributo n * puertas.largo();
+    }
+
+    mundo "Practica de Defensa" {
+        tamano gigante;
+        terreno pradera;
+        clima pasto;
+        relieve normal;
+    }
+
+    imperio todos {
+        poblar ciudadano 8;
+        muralla medieval;
+        construir torre 10;
+        construir cuartel 1;
+        construir arqueria 1;
+        construir fortaleza 1;
+        poblar piquero defensores(oleada);
+        poblar ballestero defensores(oleada);
+        poblar arquero_largo oleada;
+        poblar ricardo 1;
+        tesoro piedra 3;
+    }
+victoria

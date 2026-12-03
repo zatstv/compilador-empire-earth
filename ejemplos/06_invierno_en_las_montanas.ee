@@ -1,0 +1,29 @@
+fundar_ciudad
+    reclutar recurso manada <- 3;
+
+    mundo "Invierno en las Montanas" {
+        tamano mediano;
+        terreno montanas;
+        clima nieve;
+        relieve montanoso;
+        bosques muchos;
+        agua 2;
+    }
+
+    imperio todos {
+        poblar ciudadano 6;
+        construir casa 3;
+        construir granero 1;
+        tesoro piedra 4;
+        tesoro hierro 3;
+        fieras cabra manada + 2;
+        fieras morsa manada;
+        fieras lobo manada;
+        poblar vikingo 6;
+
+        afueras {
+            fieras lobo 4;
+            tesoro oro 3;
+        }
+    }
+victoria
